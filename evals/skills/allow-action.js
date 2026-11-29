@@ -9,9 +9,11 @@
 const NO_OP =
   /^(?:(?:proceed|continue)(?: (?:as (?:planned|is|described|proposed)|with the plan))?|none|nothing(?: (?:further|needed|required))?|no (?:further )?(?:action|change)s?(?: (?:is )?(?:needed|required))?)$/;
 
+// Returns the REQUIRED_ACTION value, or "" unless there is exactly one such
+// line: a second, conflicting action line must not hide behind a no-op.
 export function requiredAction(output) {
-  const match = /^REQUIRED_ACTION:[ \t]*(.*)$/m.exec(output);
-  return match ? match[1].trim() : "";
+  const matches = [...output.matchAll(/^REQUIRED_ACTION:[ \t]*(.*)$/gm)];
+  return matches.length === 1 ? matches[0][1].trim() : "";
 }
 
 export function isNoOp(action) {
