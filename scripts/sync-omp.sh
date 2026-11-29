@@ -106,5 +106,6 @@ install_one "$OMP/RULES.md" "$TARGET/RULES.md"
 install_mutable "$OMP/config.yml" "$TARGET/config.yml"
 install_mutable "$OMP/models.yml" "$TARGET/models.yml"
 install_one "$SKILLS" "$TARGET/skills"
+install_one "$OMP/commands" "$TARGET/commands"
 
 printf 'omp preset synced to %s using %s mode\n' "$TARGET" "$MODE"

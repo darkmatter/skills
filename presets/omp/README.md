@@ -25,6 +25,7 @@ environment.
 | `config.yml` | `config.yml` | Settings: model roles, approval mode, behavior — copied, since omp mutates it |
 | `models.yml` | `models.yml` | Model/provider config (darkmatter LiteLLM gateway + OpenRouter) — copied |
 | `../../skills` | `skills/` | Shared skill catalog |
+| `commands/` | `commands/` | Shared slash commands, such as `/fix-issues` |
 
 Primarily consumed by the **github-executor** container (darkmatter/platform,
 epic `platform-uyt`), which runs omp headlessly to service `/bot` commands.
