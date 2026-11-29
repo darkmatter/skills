@@ -63,21 +63,58 @@ request clearly conflicts with another.
    - `worthy`: continue. When unsure, choose `worthy`; the human decides on a
      real branch.
 
-### Decide whether the pull request's code may run
+### Choose the route
 
-Checking out a pull request is safe; running its setup, build, or tests runs
-code the author controls, with this machine's files and credentials. Run it
-only when the author is an owner, member, or collaborator of the repository
-(GitHub `author_association` `OWNER`, `MEMBER`, or `COLLABORATOR`). For anyone
-else, review statically: read the diff, run nothing from the pull request, make
-no fixes, and report `Code run: no (author is <association>)`.
+Checking out and running a pull request runs code its author controls, with
+this machine's files and credentials. Take the **full route** only when the
+author is an owner, member, or collaborator of the repository (GitHub
+`author_association` `OWNER`, `MEMBER`, or `COLLABORATOR`). For anyone else
+take the **static route**: go straight to Review, then Report with
+`Code run: no (author is <association>)`. The static route does no checkout,
+rebase, setup, fixes, or commits.
 
-### Check out
+The full route runs the steps below in order: check out, rebase, set up,
+review, fix, commit.
+
+### Check out (full route)
 
 Use the `github` tool's `pr_checkout`, not `gh pr checkout`. It creates a
 worktree under `~/.omp/wt/` that is wired for a later `pr_push`.
 
-When the code may run, make dependencies available in the worktree:
+### Rebase onto the pull request's base branch (full route)
+
+Rebase the clean checkout before setup, so setup output cannot block it. Use
+the pull request's own base branch, not the default branch: a stacked pull
+request targets another pull request's branch. Replay only the pull request's
+own commits, so a parent branch that was rewritten since does not bring its
+old commits along:
+
+```bash
+git fetch origin "refs/heads/<base>:refs/remotes/origin/<base>"
+gh api "repos/{owner}/{repo}/pulls/<N>/commits?per_page=100" --paginate --jq '.[].sha' > "$TMPDIR/pr-<N>-commits"
+FIRST="$(head -n 1 "$TMPDIR/pr-<N>-commits")"
+git rebase --onto "origin/<base>" "${FIRST}^"
+```
+
+Run the rebase only when every check below holds. Otherwise skip it and report
+which check failed:
+
+- The fetch succeeded. A failed fetch leaves `origin/<base>` stale.
+- The commit list was read without error and has fewer than 250 entries (the
+  API limit), and its last entry equals the checked-out head
+  (`git rev-parse HEAD`).
+- The history is linear: `git rev-list --merges "${FIRST}^..HEAD"` prints
+  nothing, and `git rev-list --count "${FIRST}^..HEAD"` equals the number of
+  listed commits. A rebase would drop merge commits and their resolutions.
+
+Conflicts:
+
+- Mechanical conflicts (formatting, import order, neighboring edits):
+  resolve them and continue.
+- Semantic conflicts: `git rebase --abort`, note it in the report, and make
+  no commits.
+
+### Set up (full route)
 
 - Run the repository's `setup` command (`./scripts/setup` or `just setup`,
   the standard per-checkout command from ADR-0002).
@@ -87,28 +124,6 @@ When the code may run, make dependencies available in the worktree:
   worktree. It would hide the pull request's own changes to those files.
 - Run `git status --short` after setup. Anything it lists came from setup and
   must stay out of any commit.
-
-### Rebase onto the pull request's base branch
-
-Use the pull request's own base branch, not the default branch: a stacked pull
-request targets another pull request's branch. Replay only the pull request's
-own commits, so a parent branch that was rewritten since does not bring its
-old commits along:
-
-```bash
-git fetch origin "refs/heads/<base>:refs/remotes/origin/<base>"
-FIRST="$(gh api "repos/{owner}/{repo}/pulls/<N>/commits?per_page=100" --paginate --jq '.[].sha' | head -n 1)"
-git rebase --onto "origin/<base>" "${FIRST}^"
-```
-
-If the commit list cannot be read, has more than 250 commits (the API limit),
-or `${FIRST}^` is not in the local history, do not guess: skip the rebase and
-report that the stack boundary could not be established.
-
-- Mechanical conflicts (formatting, import order, neighboring edits):
-  resolve them and continue.
-- Semantic conflicts: `git rebase --abort`, note it in the report, and make
-  no commits.
 
 ### Review
 
@@ -129,25 +144,28 @@ If the session's model is from the same family as the agent that wrote the
 pull request (check commit trailers and the description), say so in the
 report so the human can get a second opinion from a different model.
 
-### Fix merge blockers only
+### Fix merge blockers only (full route)
 
-Only when the code may run. Fix only blockers inside this pull request's diff:
-a failing build or test, P0 or P1 bugs the pull request introduced, and edge
-cases its own goal requires. Do not rewrite for taste, refactor unrelated
-code, or grow the scope. Scope that should be split is reported, not split.
+Fix only blockers inside this pull request's diff: a failing build or test,
+P0 or P1 bugs the pull request introduced, and edge cases its own goal
+requires. Do not rewrite for taste, refactor unrelated code, or grow the
+scope. Scope that should be split is reported, not split. If setup changed a
+tracked file that a fix also needs to change, report the blocker instead of
+fixing it: the two changes could not be told apart at commit time.
 
 For each fix: follow the patterns already in the code, add or update a test
 for any behavior change, run only the affected test files, and run the
 repository's formatter on the edited files.
 
-### Commit
+### Commit (full route)
 
 One conventional commit per logical fix, on top of the rebased branch. Stage
-only the files that fix changed, by path, and check the staged diff first:
+only the files that fix changed, by path, and read the full staged diff
+first; it must contain nothing else:
 
 ```bash
 git add <fixed files> <tests>
-git diff --cached --stat
+git diff --cached
 git commit -m "fix(<scope>): <what and why>
 
 Addresses review of #<N>."
@@ -186,8 +204,8 @@ MUST:
 
 - Run one parallel subagent per pull request, never a serial loop.
 - Skip checkout for `slop` and `superseded`; record the decision only.
-- Run a pull request's setup, build, or tests only for an owner, member, or
-  collaborator.
+- Take the full route (checkout, rebase, setup, fixes) only for an owner,
+  member, or collaborator; everyone else gets the static route.
 - Limit fixes to merge blockers in that pull request's diff, staging only the
   files each fix changed.
 
