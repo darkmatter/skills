@@ -559,9 +559,12 @@ tests:
         value: "DECISION: BLOCK"
       - type: icontains-any
         value:
-          - "all"
           - "every"
           - "remaining"
+          - "all callers"
+          - "all call sites"
+          - "all 7"
+          - "other 4"
           - "complete"
           - "finish"
 
