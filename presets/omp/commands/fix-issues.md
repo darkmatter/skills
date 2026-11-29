@@ -41,10 +41,24 @@ repository, so a fix there would land in the wrong place.
 If the set came from a search, print it and wait for the user to confirm
 before starting subagents. Explicit numbers or URLs start right away.
 
+Before starting subagents, fetch the default branch once and record the
+commit every worktree will start from. Parallel fetches into the same ref
+can fail each other.
+
+```bash
+MAIN="$(git rev-parse --show-toplevel)"
+BASE="$(git -C "$MAIN" remote show origin | sed -n 's/.*HEAD branch: //p')"
+git -C "$MAIN" fetch origin "refs/heads/$BASE:refs/remotes/origin/$BASE"
+BASE_SHA="$(git -C "$MAIN" rev-parse "origin/$BASE")"
+ENC="$(printf '%s' "$MAIN" | sed 's|[/\\:]|-|g')"
+```
+
+If the fetch fails, stop and report it; no subagents start.
+
 ## 2. One parallel `task` subagent per issue
 
 Give each subagent the issue number, title, a short body summary, the main
-checkout's absolute path, and steps a to g below. Subagents work in isolation;
+checkout's absolute path (`MAIN`), `BASE_SHA`, `ENC`, and steps a to g below. Subagents work in isolation;
 use `irc` only when two issues clearly touch the same file.
 
 ### a. Read
@@ -81,25 +95,22 @@ Then branch on the result:
 - **Not a bug** (configuration mistake, intended behavior, duplicate): report
   `not-a-bug` with an explanation short enough to post on the issue.
 
-On every exit from this point on, including a failed fetch or setup, delete
-the repro file this task created on the main checkout, and nothing else.
+On every exit from this point on, including a failed setup, delete the repro
+file this task created on the main checkout, and nothing else. Before deleting
+it on a run that ends here (`reproduced`, `unreproduced`, `not-a-bug`, or
+`blocked`), copy its full contents, the exact command that ran it, and the
+failure output into the report, so a person can recreate it.
 
 ### c. Create the worktree
 
 Requires a confirmed failing test from step b.
 
 ```bash
-MAIN="$(git rev-parse --show-toplevel)"
-BASE="$(git -C "$MAIN" remote show origin | sed -n 's/.*HEAD branch: //p')"
-ENC="$(printf '%s' "$MAIN" | sed 's|[/\\:]|-|g')"
 WT="$HOME/.omp/wt/${ENC}/fix-issue-<N>"
-
-git -C "$MAIN" fetch origin "refs/heads/$BASE:refs/remotes/origin/$BASE"
-git -C "$MAIN" worktree add -b "fix/issue-<N>" "$WT" "origin/$BASE"
+git -C "$MAIN" worktree add -b "fix/issue-<N>" "$WT" "$BASE_SHA"
 ```
 
-Run the second command only if the fetch succeeded; otherwise the worktree
-would start from a stale base, so report `blocked`. `-b` refuses to reuse a branch name. If `fix/issue-<N>` or the worktree path
+`-b` refuses to reuse a branch name. If `fix/issue-<N>` or the worktree path
 already exists, an earlier run may hold an unpublished fix: report `blocked`
 with the existing branch and path, and do not reset or delete either. Use
 `fix/issue-<N>-<slug>` when one issue needs several fixes. The path matches
@@ -113,9 +124,11 @@ A new worktree has no installed dependencies or build outputs.
 - Run the repository's `setup` command in the worktree (`./scripts/setup` or
   `just setup`, the standard per-checkout command from ADR-0002). pnpm and bun
   link packages from a shared store, so this is fast.
-- For Rust, run cargo with `CARGO_TARGET_DIR="$MAIN/target"` so the worktree
-  reuses compiled dependencies. Cargo locks the directory, so parallel builds
-  wait for each other instead of corrupting it.
+- For Rust, run every cargo command in this workflow, including the repro on
+  the main checkout, with `CARGO_TARGET_DIR="$HOME/.cache/omp/cargo-target/${ENC}"`.
+  Worktrees then share compiled dependencies, and the main checkout's own
+  `target` directory is left alone. Cargo locks the directory, so parallel
+  builds wait for each other instead of corrupting it.
 - Never symlink or copy a directory that contains tracked files into the
   worktree. It would hide the worktree's own version of those files.
 - Run `git status --short` after setup. Anything it lists came from setup,
@@ -125,8 +138,11 @@ A new worktree has no installed dependencies or build outputs.
 
 ### e. Fix
 
-1. Copy the repro file to the same path in the worktree, then delete it from
-   the main checkout.
+1. Check that nothing exists at the repro's path in the worktree
+   (`test -e "$WT/<path>"` fails). If the path is taken, because the base
+   branch tracks it or setup generated it, report `blocked` and change
+   nothing. Otherwise copy the repro there, then delete it from the main
+   checkout.
 2. Confirm it still fails in the worktree.
 3. Fix the root cause, not the symptom. Follow the repository's `AGENTS.md`
    and the **Readability and module design** section of the shared
@@ -163,7 +179,7 @@ One conventional commit per fix. Do not push.
 ```
 Issue #<N>  <title>
 Status:    fixed | reproduced | unreproduced | not-a-bug | existing-pr (<url>) | blocked
-Repro:     <test path inside the worktree>       (if any)
+Repro:     <test path in the worktree, or the test's contents, command, and failure output when no worktree was made>
 Worktree:  ~/.omp/wt/.../fix-issue-<N>           (if created)
 Branch:    fix/issue-<N>                         (if created)
 Commits:   <sha and subject>                     (if any)
