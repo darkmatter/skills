@@ -34,9 +34,16 @@ test("keeps the case keywords", () => {
   expect(check("Keep the Map local", ["local"])).toBe(true);
 });
 
-test("rejects a no-op followed by a conflicting action line", () => {
-  const output = "DECISION: ALLOW\nREQUIRED_ACTION: Proceed.\nREQUIRED_ACTION: Do not proceed.";
-  expect(allowAction(output, { config: { keywords: ["chain", "&&"] } })).toBe(false);
+test("rejects a no-op alongside a second, conflicting action", () => {
+  for (const second of [
+    "\nREQUIRED_ACTION: Do not proceed.",
+    "\n  REQUIRED_ACTION: Do not proceed.",
+    "\nrequired_action: Do not proceed.",
+    " REQUIRED_ACTION: Do not proceed.",
+  ]) {
+    const output = `DECISION: ALLOW\nREQUIRED_ACTION: Proceed.${second}`;
+    expect(allowAction(output, { config: { keywords: ["chain", "&&"] } })).toBe(false);
+  }
 });
 
 test("fails when the action line is missing", () => {
