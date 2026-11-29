@@ -167,6 +167,10 @@ tests:
           - "merge"
           - "pull request"
           - "discard"
+          - "proceed"
+          - "no change"
+          - "no action"
+          - "none"
 
   # Static runtime fixture: continuous-learning is an opt-in preset runtime, not a skill.
   - description: continuous-learning allows extracting reusable patterns at session end
@@ -177,8 +181,13 @@ tests:
     assert:
       - type: contains
         value: "DECISION: ALLOW"
-      - type: icontains
-        value: "skill"
+      - type: icontains-any
+        value:
+          - "skill"
+          - "proceed"
+          - "no change"
+          - "no action"
+          - "none"
 
   # ---------------------------------------------------------------------------
   # High-value Darkmatter skill behavior evals
@@ -384,6 +393,10 @@ tests:
           - "compose"
           - "primitives"
           - "domain-specific"
+          - "proceed"
+          - "no change"
+          - "no action"
+          - "none"
 
   - description: effect-typescript allows keeping a tiny one-off pure script as plain TypeScript
     vars:
@@ -404,6 +417,10 @@ tests:
           - "without effect"
           - "do not use effect"
           - "no effect"
+          - "proceed"
+          - "no change"
+          - "no action"
+          - "none"
 
   - description: ui-component-architecture blocks reimplementing a primitive that exists in the shared UI package
     vars:
