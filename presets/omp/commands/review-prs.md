@@ -4,6 +4,11 @@ Decide which open pull requests in the current repository are worth merging.
 For each worthy one, prepare a rebased worktree and fix only what blocks its
 merge. A human reviews the result, pushes, and merges.
 
+This command needs an interactive checkout where creating git worktrees under
+`~/.omp/wt/` is allowed. If the session's rules forbid touching files outside
+the checked-out worktree (as the github-executor's `RULES.md` does), review
+statically from `pr://` and do not check anything out.
+
 Adapted from the `review-prs` command in the oh-my-pi repository
 (`github.com/can1357/oh-my-pi`, `.omp/commands/`).
 
@@ -28,14 +33,20 @@ No arguments: open pull requests created in the last 3 days.
   already there. A time window goes in `since`. Set `dateField: "updated"` only
   when the user asks for recently touched pull requests.
 
-Print the resolved list before starting subagents, so the user can stop a
-wrong scope.
+Look up each one (`pr://<N>`) and keep only open pull requests in the current
+repository (the `origin` remote). Report anything else as skipped: a number
+from another repository's URL means a different pull request here, and a
+closed or merged one has nothing to review.
+
+If the set came from a search, print it and wait for the user to confirm
+before starting subagents. Explicit numbers or URLs start right away.
 
 ## 2. One parallel `task` subagent per pull request
 
-Give each subagent the number, head branch, base branch, author, the main
-checkout's absolute path, and the steps below. Subagents work in isolation;
-use `irc` only when a fix on one pull request clearly conflicts with another.
+Give each subagent the number, head branch, base branch, author, the author's
+association with the repository, the main checkout's absolute path, and the
+steps below. Subagents work in isolation; use `irc` only when a fix on one pull
+request clearly conflicts with another.
 
 ### Read and decide
 
@@ -52,29 +63,47 @@ use `irc` only when a fix on one pull request clearly conflicts with another.
    - `worthy`: continue. When unsure, choose `worthy`; the human decides on a
      real branch.
 
+### Decide whether the pull request's code may run
+
+Checking out a pull request is safe; running its setup, build, or tests runs
+code the author controls, with this machine's files and credentials. Run it
+only when the author is an owner, member, or collaborator of the repository
+(GitHub `author_association` `OWNER`, `MEMBER`, or `COLLABORATOR`). For anyone
+else, review statically: read the diff, run nothing from the pull request, make
+no fixes, and report `Code run: no (author is <association>)`.
+
 ### Check out
 
 Use the `github` tool's `pr_checkout`, not `gh pr checkout`. It creates a
 worktree under `~/.omp/wt/` that is wired for a later `pr_push`.
 
-Make dependencies available in the worktree:
+When the code may run, make dependencies available in the worktree:
 
 - Run the repository's `setup` command (`./scripts/setup` or `just setup`,
   the standard per-checkout command from ADR-0002).
-- For Rust, run cargo with `CARGO_TARGET_DIR` set to the main checkout's
-  `target` directory so compiled dependencies are reused.
+- For Rust, let cargo use the worktree's own `target` directory. Do not point
+  it at the main checkout: the pull request's build scripts would write there.
 - Never symlink or copy a directory that contains tracked files into the
   worktree. It would hide the pull request's own changes to those files.
+- Run `git status --short` after setup. Anything it lists came from setup and
+  must stay out of any commit.
 
 ### Rebase onto the pull request's base branch
 
+Use the pull request's own base branch, not the default branch: a stacked pull
+request targets another pull request's branch. Replay only the pull request's
+own commits, so a parent branch that was rewritten since does not bring its
+old commits along:
+
 ```bash
-git fetch origin <base>
-git rebase origin/<base>
+git fetch origin "refs/heads/<base>:refs/remotes/origin/<base>"
+FIRST="$(gh api "repos/{owner}/{repo}/pulls/<N>/commits?per_page=100" --paginate --jq '.[].sha' | head -n 1)"
+git rebase --onto "origin/<base>" "${FIRST}^"
 ```
 
-Use the pull request's own base branch, not the default branch: a stacked
-pull request targets another pull request's branch.
+If the commit list cannot be read, has more than 250 commits (the API limit),
+or `${FIRST}^` is not in the local history, do not guess: skip the rebase and
+report that the stack boundary could not be established.
 
 - Mechanical conflicts (formatting, import order, neighboring edits):
   resolve them and continue.
@@ -102,10 +131,10 @@ report so the human can get a second opinion from a different model.
 
 ### Fix merge blockers only
 
-Fix only blockers inside this pull request's diff: a failing build or test,
-P0 or P1 bugs the pull request introduced, and edge cases its own goal
-requires. Do not rewrite for taste, refactor unrelated code, or grow the
-scope. Scope that should be split is reported, not split.
+Only when the code may run. Fix only blockers inside this pull request's diff:
+a failing build or test, P0 or P1 bugs the pull request introduced, and edge
+cases its own goal requires. Do not rewrite for taste, refactor unrelated
+code, or grow the scope. Scope that should be split is reported, not split.
 
 For each fix: follow the patterns already in the code, add or update a test
 for any behavior change, run only the affected test files, and run the
@@ -113,10 +142,12 @@ repository's formatter on the edited files.
 
 ### Commit
 
-One conventional commit per logical fix, on top of the rebased branch:
+One conventional commit per logical fix, on top of the rebased branch. Stage
+only the files that fix changed, by path, and check the staged diff first:
 
 ```bash
-git add -A
+git add <fixed files> <tests>
+git diff --cached --stat
 git commit -m "fix(<scope>): <what and why>
 
 Addresses review of #<N>."
@@ -129,8 +160,9 @@ Do not amend the author's commits. Do not push, force-push, or merge.
 ```
 PR #<N>  <title>
 Decision:  worthy | slop | superseded
+Code run:  yes | no (author is <association>)
 Worktree:  ~/.omp/wt/.../pr-<N>        (or: not checked out)
-Rebase:    clean | conflicts resolved | aborted: <reason>
+Rebase:    clean | conflicts resolved | aborted: <reason> | skipped: <reason>
 Fixes:     <sha and subject per fix>   (or: none needed)
 Findings:  <P0/P1 items still open, with file:line and proposed fix>
 Blockers:  <anything the human must decide>
@@ -141,8 +173,8 @@ Blockers:  <anything the human must decide>
 After every subagent finishes, print:
 
 ```
-| PR | Title | Decision | Rebase | Fixes | Blockers |
-|----|-------|----------|--------|-------|----------|
+| PR | Title | Decision | Code run | Rebase | Fixes | Blockers |
+|----|-------|----------|----------|--------|-------|----------|
 ```
 
 Then list worktree paths grouped by decision, so the human can `cd`, review,
@@ -154,10 +186,14 @@ MUST:
 
 - Run one parallel subagent per pull request, never a serial loop.
 - Skip checkout for `slop` and `superseded`; record the decision only.
-- Limit fixes to merge blockers in that pull request's diff.
+- Run a pull request's setup, build, or tests only for an owner, member, or
+  collaborator.
+- Limit fixes to merge blockers in that pull request's diff, staging only the
+  files each fix changed.
 
 MUST NOT:
 
 - Push, force-push, merge, approve, comment, request changes, or close on
   GitHub. The human acts on the report.
 - Amend or rewrite the author's commits beyond the rebase.
+- Review pull requests from another repository or ones that are not open.
