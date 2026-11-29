@@ -78,7 +78,13 @@ backup_conflict() {
     run rm "$dst"
     return 0
   fi
-  run mv "$dst" "$dst.bak.$STAMP"
+  # Never overwrite an earlier backup: two syncs in the same second share STAMP.
+  local bak="$dst.bak.$STAMP" n=1
+  while [[ -e "$bak" || -L "$bak" ]]; do
+    bak="$dst.bak.$STAMP.$n"
+    n=$((n + 1))
+  done
+  run mv "$dst" "$bak"
 }
 
 install_one() {
@@ -106,5 +112,10 @@ install_one "$OMP/RULES.md" "$TARGET/RULES.md"
 install_mutable "$OMP/config.yml" "$TARGET/config.yml"
 install_mutable "$OMP/models.yml" "$TARGET/models.yml"
 install_one "$SKILLS" "$TARGET/skills"
+# Install shared commands one file at a time so personal commands already in
+# $TARGET/commands stay available.
+for cmd in "$OMP/commands"/*.md; do
+  install_one "$cmd" "$TARGET/commands/$(basename "$cmd")"
+done
 
 printf 'omp preset synced to %s using %s mode\n' "$TARGET" "$MODE"

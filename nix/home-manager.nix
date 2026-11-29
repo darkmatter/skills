@@ -108,6 +108,12 @@ in
   # the copy for ~/.claude uses an activation below.
   home.file.".codex/AGENTS.md".source = ../docs/AGENTS.md;
   home.file.".omp/agent/AGENTS.md".source = ../docs/AGENTS.md;
+  # Shared omp slash commands (/fix-issues, ...). Linked file by file so
+  # personal commands already in ~/.omp/agent/commands stay in place.
+  home.file.".omp/agent/commands" = {
+    source = ../presets/omp/commands;
+    recursive = true;
+  };
   # Claude Code base instructions (~/.claude/darkmatter/). Copied as real
   # files rather than symlinked: Claude Code treats ~/.claude as
   # user-writable and a home.file symlink there can conflict with
