@@ -78,7 +78,13 @@ backup_conflict() {
     run rm "$dst"
     return 0
   fi
-  run mv "$dst" "$dst.bak.$STAMP"
+  # Never overwrite an earlier backup: two syncs in the same second share STAMP.
+  local bak="$dst.bak.$STAMP" n=1
+  while [[ -e "$bak" || -L "$bak" ]]; do
+    bak="$dst.bak.$STAMP.$n"
+    n=$((n + 1))
+  done
+  run mv "$dst" "$bak"
 }
 
 install_one() {

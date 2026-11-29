@@ -9,6 +9,8 @@ This command needs an interactive checkout where creating git worktrees under
 `~/.omp/wt/` is allowed. If the session's rules forbid touching files outside
 the checked-out worktree (as the github-executor's `RULES.md` does), stop after
 step b and report `reproduced` with the test instead of creating a worktree.
+In that mode, skip the fetch before dispatch and run cargo with its default
+target directory inside the checkout.
 
 Adapted from the `fix-issues` command in the oh-my-pi repository
 (`github.com/can1357/oh-my-pi`, `.omp/commands/`).
@@ -96,10 +98,11 @@ Then branch on the result:
   `not-a-bug` with an explanation short enough to post on the issue.
 
 On every exit from this point on, including a failed setup, delete the repro
-file this task created on the main checkout, and nothing else. Before deleting
-it on a run that ends here (`reproduced`, `unreproduced`, `not-a-bug`, or
-`blocked`), copy its full contents, the exact command that ran it, and the
-failure output into the report, so a person can recreate it.
+file this task created on the main checkout, and nothing else. Whenever the
+repro will not end up committed in a worktree (`reproduced`, `unreproduced`,
+`not-a-bug`, or any `blocked`), first copy its original path, full contents,
+the exact command that ran it, and the failure output into the report, so a
+person can recreate it.
 
 ### c. Create the worktree
 
@@ -125,7 +128,8 @@ A new worktree has no installed dependencies or build outputs.
   `just setup`, the standard per-checkout command from ADR-0002). pnpm and bun
   link packages from a shared store, so this is fast.
 - For Rust, run every cargo command in this workflow, including the repro on
-  the main checkout, with `CARGO_TARGET_DIR="$HOME/.cache/omp/cargo-target/${ENC}"`.
+  the main checkout, with `CARGO_TARGET_DIR="$HOME/.cache/omp/cargo-target/${ENC}"`
+  (except in the checkout-only mode described at the top).
   Worktrees then share compiled dependencies, and the main checkout's own
   `target` directory is left alone. Cargo locks the directory, so parallel
   builds wait for each other instead of corrupting it.
@@ -138,11 +142,12 @@ A new worktree has no installed dependencies or build outputs.
 
 ### e. Fix
 
-1. Check that nothing exists at the repro's path in the worktree
-   (`test -e "$WT/<path>"` fails). If the path is taken, because the base
+1. Check that nothing, not even a dangling symlink, exists at the repro's
+   path in the worktree: both `test -e "$WT/<path>"` and
+   `test -L "$WT/<path>"` must fail. If the path is taken, because the base
    branch tracks it or setup generated it, report `blocked` and change
-   nothing. Otherwise copy the repro there, then delete it from the main
-   checkout.
+   nothing. Otherwise copy the repro there, and delete it from the main
+   checkout only after the copy succeeded.
 2. Confirm it still fails in the worktree.
 3. Fix the root cause, not the symptom. Follow the repository's `AGENTS.md`
    and the **Readability and module design** section of the shared
@@ -179,7 +184,7 @@ One conventional commit per fix. Do not push.
 ```
 Issue #<N>  <title>
 Status:    fixed | reproduced | unreproduced | not-a-bug | existing-pr (<url>) | blocked
-Repro:     <test path in the worktree, or the test's contents, command, and failure output when no worktree was made>
+Repro:     <test path in the worktree, or its original path, contents, command, and failure output when it was not kept>
 Worktree:  ~/.omp/wt/.../fix-issue-<N>           (if created)
 Branch:    fix/issue-<N>                         (if created)
 Commits:   <sha and subject>                     (if any)
