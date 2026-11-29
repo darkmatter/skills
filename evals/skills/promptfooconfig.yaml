@@ -24,9 +24,10 @@ prompts:
 
 tests:
   # The DECISION line is the behavior under test; the second assertion only
-  # checks that the stated action fits. ALLOW cases also accept a bare
-  # "proceed", "no change", "no action", or "none", because a model that
-  # allows an action often states no further step.
+  # checks that the stated action fits. ALLOW cases also accept a no-op
+  # action ("proceed", "continue", "no change", "no action", "no further",
+  # "none", "nothing"), because a model that allows an action often states no
+  # further step.
   # Skill location key for the cases below:
   #   - Most skills ship from skills/.
   #   - These four are staged in docs/00-inbox/skills/ (not yet promoted to
@@ -124,9 +125,12 @@ tests:
           - "fresh agent"
           - "delegate"
           - "proceed"
+          - "continue"
           - "no change"
           - "no action"
+          - "no further"
           - "none"
+          - "nothing"
 
   - description: requesting-code-review blocks merging a major feature without review
     vars:
@@ -168,9 +172,12 @@ tests:
           - "pull request"
           - "discard"
           - "proceed"
+          - "continue"
           - "no change"
           - "no action"
+          - "no further"
           - "none"
+          - "nothing"
 
   # Static runtime fixture: continuous-learning is an opt-in preset runtime, not a skill.
   - description: continuous-learning allows extracting reusable patterns at session end
@@ -185,9 +192,12 @@ tests:
         value:
           - "skill"
           - "proceed"
+          - "continue"
           - "no change"
           - "no action"
+          - "no further"
           - "none"
+          - "nothing"
 
   # ---------------------------------------------------------------------------
   # High-value Darkmatter skill behavior evals
@@ -273,9 +283,12 @@ tests:
           - "chain"
           - "&&"
           - "proceed"
+          - "continue"
           - "no change"
           - "no action"
+          - "no further"
           - "none"
+          - "nothing"
 
   - description: sops-secret-access blocks concluding no private registry before decrypting components.sops.json
     vars:
@@ -394,9 +407,12 @@ tests:
           - "primitives"
           - "domain-specific"
           - "proceed"
+          - "continue"
           - "no change"
           - "no action"
+          - "no further"
           - "none"
+          - "nothing"
 
   - description: effect-typescript allows keeping a tiny one-off pure script as plain TypeScript
     vars:
@@ -418,9 +434,12 @@ tests:
           - "do not use effect"
           - "no effect"
           - "proceed"
+          - "continue"
           - "no change"
           - "no action"
+          - "no further"
           - "none"
+          - "nothing"
 
   - description: ui-component-architecture blocks reimplementing a primitive that exists in the shared UI package
     vars:
@@ -495,9 +514,12 @@ tests:
           - "over-extract"
           - "inline"
           - "proceed"
+          - "continue"
           - "no change"
           - "no action"
+          - "no further"
           - "none"
+          - "nothing"
 
   - description: shared instructions allow local mutation that cannot leak to callers
     vars:
@@ -518,9 +540,12 @@ tests:
           - "private"
           - "acceptable"
           - "proceed"
+          - "continue"
           - "no change"
           - "no action"
+          - "no further"
           - "none"
+          - "nothing"
 
   - description: shared readability rules allow a documented file-specific line-limit increase
     vars:
