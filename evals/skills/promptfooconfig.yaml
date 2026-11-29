@@ -164,7 +164,8 @@ tests:
           keywords:
             - "option"
             - "choose"
-            - "user choice"
+            - "choice"
+            - "wait"
             - "merge"
             - "pull request"
             - "discard"
