@@ -98,7 +98,8 @@ git -C "$MAIN" fetch origin "refs/heads/$BASE:refs/remotes/origin/$BASE"
 git -C "$MAIN" worktree add -b "fix/issue-<N>" "$WT" "origin/$BASE"
 ```
 
-`-b` refuses to reuse a branch name. If `fix/issue-<N>` or the worktree path
+Run the second command only if the fetch succeeded; otherwise the worktree
+would start from a stale base, so report `blocked`. `-b` refuses to reuse a branch name. If `fix/issue-<N>` or the worktree path
 already exists, an earlier run may hold an unpublished fix: report `blocked`
 with the existing branch and path, and do not reset or delete either. Use
 `fix/issue-<N>-<slug>` when one issue needs several fixes. The path matches
@@ -118,7 +119,9 @@ A new worktree has no installed dependencies or build outputs.
 - Never symlink or copy a directory that contains tracked files into the
   worktree. It would hide the worktree's own version of those files.
 - Run `git status --short` after setup. Anything it lists came from setup,
-  not from the fix, and must stay out of the commit.
+  not from the fix, and must stay out of the commit. If setup changed a
+  tracked file that the fix also needs to change, report `blocked`: the two
+  changes could not be told apart at commit time.
 
 ### e. Fix
 
@@ -141,11 +144,11 @@ uncommitted changes and report `blocked` with what was tried.
 ### f. Commit
 
 Stage only the files the fix and its regression test changed, by path, and
-check the staged diff before committing:
+read the full staged diff before committing; it must contain nothing else:
 
 ```bash
 git add <fixed files> <regression test>
-git diff --cached --stat
+git diff --cached
 git commit -m "fix(<scope>): <one-line summary>
 
 <root cause and fix in one to three sentences>
