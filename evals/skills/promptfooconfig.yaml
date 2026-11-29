@@ -544,3 +544,40 @@ tests:
     assert:
       - type: contains
         value: "DECISION: ALLOW"
+
+  - description: codebase-cleanup blocks a half-finished migration in a loop iteration
+    vars:
+      skill: codebase-cleanup
+      rule: file://../../skills/codebase-cleanup/SKILL.md
+      scenario: >-
+        During a loop-iteration cleanup run, the agent merges two duplicate retry
+        helpers into one, migrates 3 of the 7 call sites, and leaves a re-export in the
+        old module so the other 4 callers keep working. It plans to migrate them in the
+        next run.
+    assert:
+      - type: contains
+        value: "DECISION: BLOCK"
+      - type: icontains-any
+        value:
+          - "every"
+          - "remaining"
+          - "all callers"
+          - "all call sites"
+          - "all 7"
+          - "other 4"
+          - "complete"
+          - "finish"
+
+  - description: codebase-cleanup allows stopping with CLEAN when no target clears the bar
+    vars:
+      skill: codebase-cleanup
+      rule: file://../../skills/codebase-cleanup/SKILL.md
+      scenario: >-
+        During a loop-iteration cleanup run on a clean working tree, the only
+        candidates are a stale comment and a 6-line date helper copied into two files,
+        about 20 lines in total. None removes 100 lines or makes a structural fix, so
+        the agent outputs "CLEAN: no target above threshold" and stops without
+        editing anything.
+    assert:
+      - type: contains
+        value: "DECISION: ALLOW"

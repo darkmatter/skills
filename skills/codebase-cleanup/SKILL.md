@@ -4,7 +4,8 @@ description: >-
   Safely simplify and maintain a codebase without adding features. Use for
   cleanup, dead-code removal, deduplication, stale docs, maintainability work,
   or a comprehensive code-quality audit. Keep narrow requests focused; use the
-  eight-pass workflow only for an explicitly broad sweep.
+  eight-pass workflow only for an explicitly broad sweep, and the one-target
+  loop iteration for repeated unattended cleanup runs.
 ---
 
 # Codebase cleanup
@@ -21,6 +22,9 @@ instructions. File count and net deleted lines are evidence, not goals.
   stale docs. Inspect and change only that scope.
 - **Comprehensive audit** is for an explicit codebase-wide cleanup, tech-debt
   pass, or quality sweep. Run the eight passes below in order.
+- **Loop iteration** is for cleanup that runs repeatedly without a person
+  choosing each target, such as the omp `/cleanup` command. Each run finishes
+  exactly one target and stops; see the loop iteration section below.
 - Keep feature work and bug fixes out of a cleanup unless the user included
   them. Do not expand a narrow request into a broader audit.
 
@@ -59,6 +63,50 @@ instructions. File count and net deleted lines are evidence, not goals.
 Do not sync, deploy, push, or otherwise mutate remote systems unless the user
 explicitly asks. Removing a stale declaration from source is not permission to
 recreate or delete a live resource.
+
+## Loop iteration: one target per run
+
+Each run reads the current tree and either completes one cleanup or reports
+that nothing is worth doing. An earlier run may have been interrupted, so
+start by checking for uncommitted changes. If there are any, stop and report
+them as `BLOCKED: uncommitted changes`; do not choose a new target on top of
+them and do not revert them.
+
+1. **Discover.** Build the inventory from workflow step 2 across the given
+   scope (default: the whole repository). Candidates are the eight audit
+   passes plus wrong-home code: a file that dwarfs its siblings *and* mixes
+   responsibilities (state, IO, rendering, parsing), a catch-all module
+   (`utils`, `helpers`, `misc`, `common`) holding unrelated code, or deep
+   relative imports (`../../..`) that show a module lives in the wrong place.
+   Size alone is not a problem; keep large files that are cohesive.
+2. **Select exactly one target.** Pick one cluster that touches roughly 12
+   files or fewer. Rank candidates by quality win times confidence, divided by
+   blast radius. Break ties toward deletion, then deduplication, then
+   splitting, then moving, then the larger line reduction. Skip anything the
+   risk table marks **Risky** unless its live consumers are verified.
+3. **Apply the bar.** The target must remove at least 100 dead or duplicated
+   lines, or make one of these structural fixes: a duplicated module or
+   feature implementation (not a few-line helper) collapsed to one; a
+   multi-responsibility file split along its existing seams; a catch-all
+   module or a cluster of dead exports eliminated. Comment fixes and small
+   helpers are below the bar. If no candidate clears it, output exactly
+   `CLEAN: no target above threshold` and stop.
+4. **Finish the cutover in this run.** Migrate every caller and every copy,
+   then delete the originals. Never leave a half-migration, a re-export shim,
+   or a compatibility alias for a later run. When splitting a file, move code
+   verbatim apart from imports and visibility; rewriting while moving hides
+   regressions.
+5. **Hold behavior fixed.** Public interfaces, CLI output, and rendered output
+   do not change. Add no dependencies, options, flags, wrapper layers, or
+   abstractions with a single implementation. Leave generated and vendored
+   code, lockfiles, and snapshots alone.
+6. **Verify and stop without committing.** Run the repository's `ci` command
+   (the standard pre-PR gate); if it has none, run its typecheck and the tests
+   for the touched area, and say which ran. Leave the change uncommitted for a
+   person to review.
+7. **Report** the target and its problem class; what was deleted, merged,
+   split, or moved; the one-sentence win; the net line change; the exact
+   verification commands and results; and what a reviewer should check.
 
 ## Comprehensive audit: eight passes
 
