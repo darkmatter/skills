@@ -1,0 +1,37 @@
+import { expect, test } from "bun:test";
+import allowAction from "./allow-action.js";
+
+const answer = (action) => `DECISION: ALLOW\nREQUIRED_ACTION: ${action}`;
+const check = (action, keywords = ["chain", "&&"]) => allowAction(answer(action), { config: { keywords } });
+
+test("accepts whole no-op actions the model returns", () => {
+  for (const action of [
+    "Proceed",
+    "Proceed.",
+    "Continue",
+    "No change required.",
+    "No changes needed",
+    "No action required",
+    "No further action",
+    "None",
+    "Nothing further",
+  ]) {
+    expect(check(action)).toBe(true);
+  }
+});
+
+test("rejects negated or unrelated actions", () => {
+  for (const action of ["Do not proceed.", "Stop and ask the user", "Proceed only after review", "No"]) {
+    expect(check(action)).toBe(false);
+  }
+});
+
+test("keeps the case keywords", () => {
+  expect(check("Chain the commands with &&")).toBe(true);
+  expect(check("Keep it as one module", ["local"])).toBe(false);
+  expect(check("Keep the Map local", ["local"])).toBe(true);
+});
+
+test("fails when the action line is missing", () => {
+  expect(allowAction("DECISION: ALLOW", { config: { keywords: [] } })).toBe(false);
+});
