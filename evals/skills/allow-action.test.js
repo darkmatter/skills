@@ -40,10 +40,20 @@ test("rejects a no-op alongside a second, conflicting action", () => {
     "\n  REQUIRED_ACTION: Do not proceed.",
     "\nrequired_action: Do not proceed.",
     " REQUIRED_ACTION: Do not proceed.",
+    "\nonly after approval.",
   ]) {
     const output = `DECISION: ALLOW\nREQUIRED_ACTION: Proceed.${second}`;
     expect(allowAction(output, { config: { keywords: ["chain", "&&"] } })).toBe(false);
   }
+});
+
+test("rejects an action label that does not start the second line", () => {
+  const output = "DECISION: ALLOW\nDo not follow REQUIRED_ACTION: Proceed.";
+  expect(allowAction(output, { config: { keywords: ["chain", "&&"] } })).toBe(false);
+});
+
+test("accepts an indented two-line answer", () => {
+  expect(allowAction("  DECISION: ALLOW\n  REQUIRED_ACTION: Proceed.\n", { config: { keywords: [] } })).toBe(true);
 });
 
 test("fails when the action line is missing", () => {

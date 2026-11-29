@@ -2,19 +2,21 @@
 //
 // The output passes when it names one of the case's keywords
 // (`config.keywords`), or when the whole REQUIRED_ACTION value is a no-op such
-// as "Proceed.", "Proceed as planned", or "No change required". A model that allows an action often
-// states no further step, so the no-op form is a correct answer. The no-op
-// check matches the entire value, so a contradictory action such as
-// "Do not proceed" does not pass.
+// as "Proceed.", "Proceed as planned", or "No change required". A model that
+// allows an action often states no further step, so the no-op form is a
+// correct answer. The no-op check matches the entire value of a two-line
+// answer, so a contradictory action such as "Do not proceed" does not pass.
 const NO_OP =
   /^(?:(?:proceed|continue)(?: (?:as (?:planned|is|described|proposed)|with the plan))?|none|nothing(?: (?:further|needed|required))?|no (?:further )?(?:action|change)s?(?: (?:is )?(?:needed|required))?)$/;
 
-// Returns the REQUIRED_ACTION value, or "" unless the label appears exactly
-// once anywhere in the output (any case, any indentation): a second,
-// conflicting action must not hide behind a no-op.
+// Returns the REQUIRED_ACTION value only when the output is exactly the two
+// lines the eval prompt asks for, "DECISION: ..." then "REQUIRED_ACTION: ...".
+// Anything else returns "", so extra text such as a second action or a
+// condition on a following line can never ride along with a no-op.
 export function requiredAction(output) {
-  if ((output.match(/REQUIRED_ACTION:/gi) ?? []).length !== 1) return "";
-  const match = /REQUIRED_ACTION:[ \t]*(.*)$/im.exec(output);
+  const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (lines.length !== 2 || !/^DECISION:/i.test(lines[0])) return "";
+  const match = /^REQUIRED_ACTION:[ \t]*(.*)$/i.exec(lines[1]);
   return match ? match[1].trim() : "";
 }
 
