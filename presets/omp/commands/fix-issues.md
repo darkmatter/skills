@@ -5,6 +5,11 @@ gets its own subagent and its own git worktree, so fixes run in parallel
 without touching each other or the main checkout. Nothing is pushed: a human
 reviews each branch, pushes it, and opens the pull request.
 
+This command needs an interactive checkout where creating git worktrees under
+`~/.omp/wt/` is allowed. If the session's rules forbid touching files outside
+the checked-out worktree (as the github-executor's `RULES.md` does), stop after
+step b and report `reproduced` with the test instead of creating a worktree.
+
 Adapted from the `fix-issues` command in the oh-my-pi repository
 (`github.com/can1357/oh-my-pi`, `.omp/commands/`).
 
@@ -29,8 +34,12 @@ No arguments: open issues created in the last 3 days.
   already there. A time window goes in `since`. Set `dateField: "updated"` only
   when the user asks for recently touched issues.
 
-Print the resolved list before starting subagents, so the user can stop a
-wrong scope.
+Keep only open issues in the current repository (the `origin` remote). Report
+anything else as skipped: an issue number means a different issue in another
+repository, so a fix there would land in the wrong place.
+
+If the set came from a search, print it and wait for the user to confirm
+before starting subagents. Explicit numbers or URLs start right away.
 
 ## 2. One parallel `task` subagent per issue
 
@@ -41,11 +50,11 @@ use `irc` only when two issues clearly touch the same file.
 ### a. Read
 
 1. Read `issue://<N>`. It includes comments, which often hold the repro or a
-   fix hint. For another repository use `issue://<owner>/<repo>/<N>`.
+   fix hint.
 2. Look for an open pull request that already addresses it:
    `github { op: "search_prs", query: "<N> is:open" }`. If a reasonable one
-   exists, report `existing-pr` and stop. Do not write a competing fix; it can
-   be reviewed with `/review-prs <M>`.
+   exists, report `existing-pr` with its URL and stop. Do not write a
+   competing fix.
 
 ### b. Reproduce on the main checkout
 
@@ -53,22 +62,27 @@ Reproduce before creating a worktree.
 
 1. Read the relevant source. State the suspected failure in one or two
    sentences.
-2. Write one focused failing test whose name contains `repro-issue-<N>`, so it
-   is easy to find and delete. Put it where the repository keeps tests of that
-   kind (for TypeScript, `darkmatter-ts-toolchain` owns test placement).
+2. Write one focused failing test in a **new file** whose name contains
+   `repro-issue-<N>` (for example `repro-issue-<N>.test.ts`,
+   `repro_issue_<N>_test.go`, or `tests/repro_issue_<N>.rs`). Put it where the
+   repository keeps tests of that kind (for TypeScript, `darkmatter-ts-toolchain`
+   owns test placement). Never edit an existing file on the main checkout:
+   other subagents and the user share it, and this task may only remove what
+   it created.
 3. Run only that test, never the whole suite, and confirm it fails for the
    stated reason.
 
 Then branch on the result:
 
 - **Reproduced:** continue to step c.
-- **Not reproduced:** delete the test and report `unreproduced` with the
-  hypothesis, the evidence that it does not fail, and what would unblock it
-  (versions, OS, configuration, a snippet from the reporter). No worktree, no
-  commit.
-- **Not a bug** (configuration mistake, intended behavior, duplicate): delete
-  the test and report `not-a-bug` with an explanation short enough to post on
-  the issue.
+- **Not reproduced:** report `unreproduced` with the hypothesis, the evidence
+  that it does not fail, and what would unblock it (versions, OS,
+  configuration, a snippet from the reporter). No worktree, no commit.
+- **Not a bug** (configuration mistake, intended behavior, duplicate): report
+  `not-a-bug` with an explanation short enough to post on the issue.
+
+On every exit from this point on, including a failed fetch or setup, delete
+the repro file this task created on the main checkout, and nothing else.
 
 ### c. Create the worktree
 
@@ -80,13 +94,16 @@ BASE="$(git -C "$MAIN" remote show origin | sed -n 's/.*HEAD branch: //p')"
 ENC="$(printf '%s' "$MAIN" | sed 's|[/\\:]|-|g')"
 WT="$HOME/.omp/wt/${ENC}/fix-issue-<N>"
 
-git -C "$MAIN" fetch origin "$BASE"
-git -C "$MAIN" worktree add -B "fix/issue-<N>" "$WT" "origin/$BASE"
+git -C "$MAIN" fetch origin "refs/heads/$BASE:refs/remotes/origin/$BASE"
+git -C "$MAIN" worktree add -b "fix/issue-<N>" "$WT" "origin/$BASE"
 ```
 
-Use branch `fix/issue-<N>`, or `fix/issue-<N>-<slug>` when one issue needs
-several fixes. The path matches the one omp's `pr_checkout` uses, so fix and
-review worktrees sit side by side.
+`-b` refuses to reuse a branch name. If `fix/issue-<N>` or the worktree path
+already exists, an earlier run may hold an unpublished fix: report `blocked`
+with the existing branch and path, and do not reset or delete either. Use
+`fix/issue-<N>-<slug>` when one issue needs several fixes. The path matches
+the one omp's `pr_checkout` uses, so fix and review worktrees sit side by
+side.
 
 ### d. Make dependencies available
 
@@ -100,11 +117,13 @@ A new worktree has no installed dependencies or build outputs.
   wait for each other instead of corrupting it.
 - Never symlink or copy a directory that contains tracked files into the
   worktree. It would hide the worktree's own version of those files.
+- Run `git status --short` after setup. Anything it lists came from setup,
+  not from the fix, and must stay out of the commit.
 
 ### e. Fix
 
-1. Move the failing test from the main checkout to the same path in the
-   worktree. Move it, do not copy it: the main checkout must end clean.
+1. Copy the repro file to the same path in the worktree, then delete it from
+   the main checkout.
 2. Confirm it still fails in the worktree.
 3. Fix the root cause, not the symptom. Follow the repository's `AGENTS.md`
    and the **Readability and module design** section of the shared
@@ -121,10 +140,12 @@ uncommitted changes and report `blocked` with what was tried.
 
 ### f. Commit
 
-One conventional commit for the fix:
+Stage only the files the fix and its regression test changed, by path, and
+check the staged diff before committing:
 
 ```bash
-git add -A
+git add <fixed files> <regression test>
+git diff --cached --stat
 git commit -m "fix(<scope>): <one-line summary>
 
 <root cause and fix in one to three sentences>
@@ -132,13 +153,13 @@ git commit -m "fix(<scope>): <one-line summary>
 Fixes #<N>"
 ```
 
-Do not push.
+One conventional commit per fix. Do not push.
 
 ### g. Report
 
 ```
 Issue #<N>  <title>
-Status:    fixed | unreproduced | not-a-bug | existing-pr (#<M>) | blocked
+Status:    fixed | reproduced | unreproduced | not-a-bug | existing-pr (<url>) | blocked
 Repro:     <test path inside the worktree>       (if any)
 Worktree:  ~/.omp/wt/.../fix-issue-<N>           (if created)
 Branch:    fix/issue-<N>                         (if created)
@@ -163,15 +184,18 @@ its worktree with `git worktree remove <path>`.
 
 MUST:
 
-- Reproduce on the main checkout before creating any worktree.
+- Reproduce on the main checkout, in a new file, before creating any worktree.
 - Run one parallel subagent per issue, never a serial loop.
 - Check for an existing pull request first and stop if one is reasonable.
-- Make one conventional commit per fix, with `Fixes #<N>` in the body.
-- Leave the main checkout exactly as it was: no leftover repro tests.
+- Make one conventional commit per fix, with `Fixes #<N>` in the body, staging
+  only the fix and its test.
+- Leave the main checkout exactly as it was: remove only the files this task
+  created.
 
 MUST NOT:
 
 - Push, open pull requests, or comment on issues.
+- Reset, delete, or reuse an existing branch or worktree.
 - Ship stubs, mocks in product code, or placeholder implementations.
 - Fix neighboring code smells beyond the reported bug.
 - Symlink or copy directories that contain tracked files into a worktree.

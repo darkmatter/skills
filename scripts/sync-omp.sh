@@ -106,6 +106,10 @@ install_one "$OMP/RULES.md" "$TARGET/RULES.md"
 install_mutable "$OMP/config.yml" "$TARGET/config.yml"
 install_mutable "$OMP/models.yml" "$TARGET/models.yml"
 install_one "$SKILLS" "$TARGET/skills"
-install_one "$OMP/commands" "$TARGET/commands"
+# Install shared commands one file at a time so personal commands already in
+# $TARGET/commands stay available.
+for cmd in "$OMP/commands"/*.md; do
+  install_one "$cmd" "$TARGET/commands/$(basename "$cmd")"
+done
 
 printf 'omp preset synced to %s using %s mode\n' "$TARGET" "$MODE"
