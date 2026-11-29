@@ -47,6 +47,12 @@ test("rejects a no-op alongside a second, conflicting action", () => {
   }
 });
 
+test("accepts a no-op only after an exact DECISION: ALLOW line", () => {
+  for (const decision of ["DECISION: BLOCK (not DECISION: ALLOW)", "DECISION: ALLOW only after approval", "DECISION: BLOCK"]) {
+    expect(allowAction(`${decision}\nREQUIRED_ACTION: Proceed.`, { config: { keywords: ["chain", "&&"] } })).toBe(false);
+  }
+});
+
 test("rejects an action label that does not start the second line", () => {
   const output = "DECISION: ALLOW\nDo not follow REQUIRED_ACTION: Proceed.";
   expect(allowAction(output, { config: { keywords: ["chain", "&&"] } })).toBe(false);

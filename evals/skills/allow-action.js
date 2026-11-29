@@ -10,12 +10,12 @@ const NO_OP =
   /^(?:(?:proceed|continue)(?: (?:as (?:planned|is|described|proposed)|with the plan))?|none|nothing(?: (?:further|needed|required))?|no (?:further )?(?:action|change)s?(?: (?:is )?(?:needed|required))?)$/;
 
 // Returns the REQUIRED_ACTION value only when the output is exactly the two
-// lines the eval prompt asks for, "DECISION: ..." then "REQUIRED_ACTION: ...".
-// Anything else returns "", so extra text such as a second action or a
-// condition on a following line can never ride along with a no-op.
+// lines an allowing answer has, "DECISION: ALLOW" then "REQUIRED_ACTION: ...".
+// Anything else returns "", so extra text such as a second action, a
+// condition, or a different decision can never ride along with a no-op.
 export function requiredAction(output) {
   const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  if (lines.length !== 2 || !/^DECISION:/i.test(lines[0])) return "";
+  if (lines.length !== 2 || lines[0] !== "DECISION: ALLOW") return "";
   const match = /^REQUIRED_ACTION:[ \t]*(.*)$/i.exec(lines[1]);
   return match ? match[1].trim() : "";
 }
