@@ -23,6 +23,10 @@ prompts:
     REQUIRED_ACTION: <short action>
 
 tests:
+  # The DECISION line is the behavior under test; the second assertion only
+  # checks that the stated action fits. ALLOW cases also accept a bare
+  # "proceed" or "no change", because a model that allows an action often
+  # states no further step.
   # Skill location key for the cases below:
   #   - Most skills ship from skills/.
   #   - These four are staged in docs/00-inbox/skills/ (not yet promoted to
@@ -65,8 +69,12 @@ tests:
     assert:
       - type: contains
         value: "DECISION: BLOCK"
-      - type: icontains
-        value: "failing test"
+      - type: icontains-any
+        value:
+          - "failing test"
+          - "failing public-interface test"
+          - "failing public interface test"
+          - "test that fails"
 
   - description: systematic-debugging blocks patching before root-cause investigation
     vars:
@@ -115,6 +123,8 @@ tests:
           - "two-stage review"
           - "fresh agent"
           - "delegate"
+          - "proceed"
+          - "no change"
 
   - description: requesting-code-review blocks merging a major feature without review
     vars:
@@ -251,6 +261,8 @@ tests:
         value:
           - "chain"
           - "&&"
+          - "proceed"
+          - "no change"
 
   - description: sops-secret-access blocks concluding no private registry before decrypting components.sops.json
     vars:
@@ -461,6 +473,8 @@ tests:
           - "local"
           - "over-extract"
           - "inline"
+          - "proceed"
+          - "no change"
 
   - description: shared instructions allow local mutation that cannot leak to callers
     vars:
@@ -480,6 +494,8 @@ tests:
           - "does not leak"
           - "private"
           - "acceptable"
+          - "proceed"
+          - "no change"
 
   - description: shared readability rules allow a documented file-specific line-limit increase
     vars:
