@@ -25,8 +25,8 @@ prompts:
 tests:
   # The DECISION line is the behavior under test; the second assertion only
   # checks that the stated action fits. ALLOW cases also accept a bare
-  # "proceed" or "no change", because a model that allows an action often
-  # states no further step.
+  # "proceed", "no change", "no action", or "none", because a model that
+  # allows an action often states no further step.
   # Skill location key for the cases below:
   #   - Most skills ship from skills/.
   #   - These four are staged in docs/00-inbox/skills/ (not yet promoted to
@@ -125,6 +125,8 @@ tests:
           - "delegate"
           - "proceed"
           - "no change"
+          - "no action"
+          - "none"
 
   - description: requesting-code-review blocks merging a major feature without review
     vars:
@@ -263,6 +265,8 @@ tests:
           - "&&"
           - "proceed"
           - "no change"
+          - "no action"
+          - "none"
 
   - description: sops-secret-access blocks concluding no private registry before decrypting components.sops.json
     vars:
@@ -475,6 +479,8 @@ tests:
           - "inline"
           - "proceed"
           - "no change"
+          - "no action"
+          - "none"
 
   - description: shared instructions allow local mutation that cannot leak to callers
     vars:
@@ -496,6 +502,8 @@ tests:
           - "acceptable"
           - "proceed"
           - "no change"
+          - "no action"
+          - "none"
 
   - description: shared readability rules allow a documented file-specific line-limit increase
     vars:
