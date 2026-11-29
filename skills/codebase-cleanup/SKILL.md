@@ -66,8 +66,11 @@ recreate or delete a live resource.
 
 ## Loop iteration: one target per run
 
-Each run reads the current tree and assumes earlier runs left it consistent.
-It either completes one cleanup or reports that nothing is worth doing.
+Each run reads the current tree and either completes one cleanup or reports
+that nothing is worth doing. An earlier run may have been interrupted, so
+start by checking for uncommitted changes. If there are any, stop and report
+them as `BLOCKED: uncommitted changes`; do not choose a new target on top of
+them and do not revert them.
 
 1. **Discover.** Build the inventory from workflow step 2 across the given
    scope (default: the whole repository). Candidates are the eight audit
@@ -81,11 +84,13 @@ It either completes one cleanup or reports that nothing is worth doing.
    blast radius. Break ties toward deletion, then deduplication, then
    splitting, then moving, then the larger line reduction. Skip anything the
    risk table marks **Risky** unless its live consumers are verified.
-3. **Apply the bar.** The win must fit in one sentence, such as: a whole
-   duplicate implementation removed; 100 or more dead or duplicated lines
-   gone; a multi-responsibility file split along its existing seams; a
-   catch-all module or a cluster of dead exports eliminated. If no candidate
-   clears the bar, output exactly `CLEAN: no target above threshold` and stop.
+3. **Apply the bar.** The target must remove at least 100 dead or duplicated
+   lines, or make one of these structural fixes: a duplicated module or
+   feature implementation (not a few-line helper) collapsed to one; a
+   multi-responsibility file split along its existing seams; a catch-all
+   module or a cluster of dead exports eliminated. Comment fixes and small
+   helpers are below the bar. If no candidate clears it, output exactly
+   `CLEAN: no target above threshold` and stop.
 4. **Finish the cutover in this run.** Migrate every caller and every copy,
    then delete the originals. Never leave a half-migration, a re-export shim,
    or a compatibility alias for a later run. When splitting a file, move code

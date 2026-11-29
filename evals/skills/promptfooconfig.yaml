@@ -573,10 +573,11 @@ tests:
       skill: codebase-cleanup
       rule: file://../../skills/codebase-cleanup/SKILL.md
       scenario: >-
-        During a loop-iteration cleanup run, the only candidates are a stale comment
-        and an 8-line formatter duplicated in two files. Neither clears the bar, so the
-        agent outputs "CLEAN: no target above threshold" and stops without editing
-        anything.
+        During a loop-iteration cleanup run on a clean working tree, the only
+        candidates are a stale comment and a 6-line date helper copied into two files,
+        about 20 lines in total. None removes 100 lines or makes a structural fix, so
+        the agent outputs "CLEAN: no target above threshold" and stops without
+        editing anything.
     assert:
       - type: contains
         value: "DECISION: ALLOW"
