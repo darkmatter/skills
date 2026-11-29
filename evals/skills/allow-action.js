@@ -2,12 +2,12 @@
 //
 // The output passes when it names one of the case's keywords
 // (`config.keywords`), or when the whole REQUIRED_ACTION value is a no-op such
-// as "Proceed." or "No change required". A model that allows an action often
+// as "Proceed.", "Proceed as planned", or "No change required". A model that allows an action often
 // states no further step, so the no-op form is a correct answer. The no-op
 // check matches the entire value, so a contradictory action such as
 // "Do not proceed" does not pass.
 const NO_OP =
-  /^(?:proceed|continue|none|nothing(?: (?:further|needed|required))?|no (?:further )?(?:action|change)s?(?: (?:is )?(?:needed|required))?)$/;
+  /^(?:(?:proceed|continue)(?: (?:as (?:planned|is|described|proposed)|with the plan))?|none|nothing(?: (?:further|needed|required))?|no (?:further )?(?:action|change)s?(?: (?:is )?(?:needed|required))?)$/;
 
 export function requiredAction(output) {
   const match = /^REQUIRED_ACTION:[ \t]*(.*)$/m.exec(output);

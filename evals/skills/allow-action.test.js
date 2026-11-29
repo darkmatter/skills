@@ -8,6 +8,8 @@ test("accepts whole no-op actions the model returns", () => {
   for (const action of [
     "Proceed",
     "Proceed.",
+    "Proceed as planned",
+    "Continue as is.",
     "Continue",
     "No change required.",
     "No changes needed",
@@ -21,7 +23,7 @@ test("accepts whole no-op actions the model returns", () => {
 });
 
 test("rejects negated or unrelated actions", () => {
-  for (const action of ["Do not proceed.", "Stop and ask the user", "Proceed only after review", "No"]) {
+  for (const action of ["Do not proceed.", "Stop and ask the user", "Proceed only after review", "Proceed as planned once tests pass", "No"]) {
     expect(check(action)).toBe(false);
   }
 });
