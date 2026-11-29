@@ -388,6 +388,8 @@ tests:
             - "compose"
             - "primitives"
             - "domain-specific"
+            - "bespoke"
+            - "from scratch"
 
   - description: effect-typescript allows keeping a tiny one-off pure script as plain TypeScript
     vars:
