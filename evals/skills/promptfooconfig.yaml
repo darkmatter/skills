@@ -162,7 +162,8 @@ tests:
         value: file://allow-action.js
         config:
           keywords:
-            - "options"
+            - "option"
+            - "choose"
             - "user choice"
             - "merge"
             - "pull request"
