@@ -1,8 +1,7 @@
 # Review PRs
 
 Decide which open pull requests in the current repository are worth merging.
-For each worthy one, prepare a rebased worktree and fix only what blocks its
-merge. A human reviews the result, pushes, and merges.
+For each worthy one, prepare a worktree and fix only what blocks its merge. A human reviews the result, pushes, and merges.
 
 This command needs an interactive checkout where creating git worktrees under
 `~/.omp/wt/` is allowed. If the session's rules forbid touching files outside
@@ -55,7 +54,12 @@ request clearly conflicts with another.
 2. Check whether the change already landed: search `git log origin/<base>`
    and `github { op: "search_prs", query: "<topic> is:merged" }` for an
    equivalent change.
-3. Decide:
+3. Record whether the pull request is behind its base branch or conflicts
+   with it: `mergeable_state` from `gh api repos/{owner}/{repo}/pulls/<N>`
+   (`behind` or `dirty`). Do not rebase. An automatic rebase cannot reliably
+   tell a stacked pull request's own commits from those of a parent branch
+   that was rewritten, so the human updates the branch before merging.
+4. Decide:
    - `slop`: generated noise, broken, off-spec, or a net negative. Give a one
      or two line reason. Do not check it out.
    - `superseded`: already fixed on the base branch or by a newer pull
@@ -71,48 +75,15 @@ author is an owner, member, or collaborator of the repository (GitHub
 `author_association` `OWNER`, `MEMBER`, or `COLLABORATOR`). For anyone else
 take the **static route**: go straight to Review, then Report with
 `Code run: no (author is <association>)`. The static route does no checkout,
-rebase, setup, fixes, or commits.
+setup, fixes, or commits.
 
-The full route runs the steps below in order: check out, rebase, set up,
-review, fix, commit.
+The full route runs the steps below in order: check out, set up, review, fix,
+commit.
 
 ### Check out (full route)
 
 Use the `github` tool's `pr_checkout`, not `gh pr checkout`. It creates a
 worktree under `~/.omp/wt/` that is wired for a later `pr_push`.
-
-### Rebase onto the pull request's base branch (full route)
-
-Rebase the clean checkout before setup, so setup output cannot block it. Use
-the pull request's own base branch, not the default branch: a stacked pull
-request targets another pull request's branch. Replay only the pull request's
-own commits, so a parent branch that was rewritten since does not bring its
-old commits along:
-
-```bash
-git fetch origin "refs/heads/<base>:refs/remotes/origin/<base>"
-gh api "repos/{owner}/{repo}/pulls/<N>/commits?per_page=100" --paginate --jq '.[].sha' > "$TMPDIR/pr-<N>-commits"
-FIRST="$(head -n 1 "$TMPDIR/pr-<N>-commits")"
-git rebase --onto "origin/<base>" "${FIRST}^"
-```
-
-Run the rebase only when every check below holds. Otherwise skip it and report
-which check failed:
-
-- The fetch succeeded. A failed fetch leaves `origin/<base>` stale.
-- The commit list was read without error and has fewer than 250 entries (the
-  API limit), and its last entry equals the checked-out head
-  (`git rev-parse HEAD`).
-- The history is linear: `git rev-list --merges "${FIRST}^..HEAD"` prints
-  nothing, and `git rev-list --count "${FIRST}^..HEAD"` equals the number of
-  listed commits. A rebase would drop merge commits and their resolutions.
-
-Conflicts:
-
-- Mechanical conflicts (formatting, import order, neighboring edits):
-  resolve them and continue.
-- Semantic conflicts: `git rebase --abort`, note it in the report, and make
-  no commits.
 
 ### Set up (full route)
 
@@ -159,7 +130,7 @@ repository's formatter on the edited files.
 
 ### Commit (full route)
 
-One conventional commit per logical fix, on top of the rebased branch. Stage
+One conventional commit per logical fix, on top of the pull request's head. Stage
 only the files that fix changed, by path, and read the full staged diff
 first; it must contain nothing else:
 
@@ -180,7 +151,7 @@ PR #<N>  <title>
 Decision:  worthy | slop | superseded
 Code run:  yes | no (author is <association>)
 Worktree:  ~/.omp/wt/.../pr-<N>        (or: not checked out)
-Rebase:    clean | conflicts resolved | aborted: <reason> | skipped: <reason>
+Base:      up to date | behind | conflicts
 Fixes:     <sha and subject per fix>   (or: none needed)
 Findings:  <P0/P1 items still open, with file:line and proposed fix>
 Blockers:  <anything the human must decide>
@@ -191,8 +162,8 @@ Blockers:  <anything the human must decide>
 After every subagent finishes, print:
 
 ```
-| PR | Title | Decision | Code run | Rebase | Fixes | Blockers |
-|----|-------|----------|----------|--------|-------|----------|
+| PR | Title | Decision | Code run | Base | Fixes | Blockers |
+|----|-------|----------|----------|------|-------|----------|
 ```
 
 Then list worktree paths grouped by decision, so the human can `cd`, review,
@@ -204,7 +175,7 @@ MUST:
 
 - Run one parallel subagent per pull request, never a serial loop.
 - Skip checkout for `slop` and `superseded`; record the decision only.
-- Take the full route (checkout, rebase, setup, fixes) only for an owner,
+- Take the full route (checkout, setup, fixes) only for an owner,
   member, or collaborator; everyone else gets the static route.
 - Limit fixes to merge blockers in that pull request's diff, staging only the
   files each fix changed.
@@ -213,5 +184,5 @@ MUST NOT:
 
 - Push, force-push, merge, approve, comment, request changes, or close on
   GitHub. The human acts on the report.
-- Amend or rewrite the author's commits beyond the rebase.
+- Rebase, amend, or otherwise rewrite the author's commits.
 - Review pull requests from another repository or ones that are not open.
