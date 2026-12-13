@@ -1,6 +1,6 @@
 ---
 name: builder-tester
-description: Split building and testing between two agents. The Builder writes the code; a separate Tester agent checks the result only the way a real user would (browser, CLI, public API, documented commands), never edits code, and never uses access a user lacks. The Builder may not call work tested until the Tester passes it; the Builder's own unit tests never stand in for that. Use for any feature, bug fix, or behavior change that a user, operator, or API consumer can observe, and whenever the user asks for QA, acceptance, end-to-end, or "test it like a user" verification, even if they do not name this skill. Do NOT use for questions, comment or formatting-only edits, or deciding whether to write automated tests (use when-to-write-tests).
+description: Use for features, fixes, or behavior changes observable by users, operators, or API consumers, and whenever asked for QA, acceptance, or end-to-end verification as a user. An independent Tester checks only through user access without editing the repo. The Builder needs a Tester PASS on the current build to call it tested. Skip questions, comment-only or formatting-only edits, and test-only changes (including automated E2E). Use when-to-write-tests for coverage decisions.
 ---
 
 # Builder / Tester
@@ -21,8 +21,8 @@ of the skill, not red tape.
 | | Builder | Tester |
 | --- | --- | --- |
 | Who | The agent given the coding task. | A separate agent the Builder starts. Never the Builder switching hats. |
-| May | Edit code. Write unit or integration tests (per `when-to-write-tests`). Run anything. Build, start, and seed the environment. | Use the product through the user's surface. Read what a user gets: UI, `--help`, README and user docs, API reference, error messages. Write scratch files outside the repo. |
-| May not | Call its own checks the user-level test. Report work as tested without a Tester PASS on the current build. Overrule a Tester FAIL. | Create, edit, or delete files in the repo. Read implementation source, tests, or git history. Do anything the user could not do. |
+| May | Edit code. Write automated tests per `when-to-write-tests`, using `e2e-testing` for E2E tests when needed. Run safe, project-approved checks. Build, start, and seed the environment. | Use the product through the user's surface. Read what a user gets: UI, `--help`, README and user docs, API reference, error messages. Write scratch files outside the repo. |
+| May not | Call its own checks the user-level test. Report work as tested without a Tester PASS on the current build. Overrule a Tester FAIL. | Author automated E2E tests. Create, edit, or delete files in the repo. Read implementation source, tests, or git history. Do anything the user could not do. |
 
 ## Who the user is
 

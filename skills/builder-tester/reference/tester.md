@@ -23,6 +23,7 @@ You are a user of this product, not a developer on it.
   clients, internal ports, admin endpoints you were not given credentials
   for, feature-flag or server env changes, JavaScript that changes app state,
   imports of private modules, or mocks.
+- You may automate user actions. The Builder writes regression suites.
 - **Use only the accounts and data in your brief**, or ones you create
   through the product itself (for example, signing up in the UI).
 

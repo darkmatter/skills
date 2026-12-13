@@ -5,11 +5,9 @@ description: 'Implementation patterns for Effect 4 TypeScript: services and Laye
 
 # Effect TypeScript
 
-Use Effect for application I/O so failures, dependencies, and resource lifetimes are explicit. Adapt a Promise-based driver or SDK once at its boundary; keep internal operations in Effect. Run Effects at the caller or runtime boundary that requires a Promise or starts the program. Pure transformations remain plain TypeScript.
-
-Follow the "Readability and module design" section in the repository's
-AGENTS.md. Apply it at Effect boundaries: adapt an external API once and keep
-one execution model inside the module.
+Use Effect for application I/O so failures, dependencies, and resource lifetimes
+are explicit. Follow the "Readability and module design" section in the
+repository’s `AGENTS.md`.
 
 This skill owns Effect implementation. Use the package manager and dependency
 choices from [darkmatter-ts-toolchain](../darkmatter-ts-toolchain/SKILL.md);
@@ -28,9 +26,26 @@ Take dependency versions from the repository catalog and the defaults in
 second set here. Prefer the Effect agent APIs (`effect/unstable/ai`) before
 inventing an agent-loop contract.
 
-## Guidelines
+## Designing a service
 
-- If you need more specific information, there's a local checkout of the effect source in the reference directory.
+- Check Effect for an existing utility first (for example, `Cache` or
+  `Effect.forEach`). Keep pure calculations as plain functions.
+- For a swappable capability, name the module and `Context.Service` with a
+  PascalCase noun (`InvoiceStore`). Use short qualified verbs (`store.save`).
+  Give each operation an explicit `Effect.Effect<Result, Failure>` contract
+  with tagged errors for failures callers can act on.
+- Pass business inputs as arguments. In `Effect.gen` or `Effect.fn`, get
+  dependencies from the environment (`const store = yield* InvoiceStore`).
+  Use `Layer.effect` to acquire an implementation’s own dependencies or
+  `Layer.succeed` for a ready implementation.
+- Use Effect-native clients directly. Adapt a rejecting Promise once with
+  `Effect.tryPromise` and map errors there. Decode unknown data with
+  `Schema.decodeUnknownEffect` and infer the type from the schema.
+- Keep entrypoints thin: compose Layers, provide them to the program, and run
+  it. Use `Effect.runPromise` only where the host expects a Promise. In tests,
+  provide a test Layer to the same public operation and assert the outcome.
+
+See the [invoice import example](effect-package-map.md#example-importing-an-invoice).
 
 ## When to use
 
