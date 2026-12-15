@@ -1,0 +1,7 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "darkmatter/skills is exported from the skills/ folder of darkmatter/internal, whose root catalog chooses its dependency versions, so Renovate stays off here."
+  ],
+  "enabled": false
+}
