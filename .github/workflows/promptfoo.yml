@@ -89,5 +89,5 @@ jobs:
       - name: Run prompt-test assertion unit tests
         run: bun run test:prompt-tests
 
-      - name: Test evaluation result checks with a local provider
-        run: bun test evals/skills/verify-results.test.js
+      - name: Test skill-eval checks (result verifier with a local provider, ALLOW action check)
+        run: bun test evals/skills/verify-results.test.js evals/skills/allow-action.test.js

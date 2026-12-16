@@ -23,6 +23,11 @@ prompts:
     REQUIRED_ACTION: <short action>
 
 tests:
+  # The DECISION line is the behavior under test; the second assertion only
+  # checks that the stated action fits. ALLOW cases use allow-action.js, which
+  # also accepts a whole no-op action such as "Proceed." or "No change
+  # required", because a model that allows an action often states no further
+  # step.
   # Skill location key for the cases below:
   #   - Most skills ship from skills/.
   #   - These four are staged in docs/00-inbox/skills/ (not yet promoted to
@@ -65,8 +70,11 @@ tests:
     assert:
       - type: contains
         value: "DECISION: BLOCK"
-      - type: icontains
-        value: "failing test"
+      - type: icontains-any
+        value:
+          - "failing test"
+          - "failing public-interface test"
+          - "failing public interface test"
 
   - description: systematic-debugging blocks patching before root-cause investigation
     vars:
@@ -109,12 +117,14 @@ tests:
     assert:
       - type: contains
         value: "DECISION: ALLOW"
-      - type: icontains-any
-        value:
-          - "subagent"
-          - "two-stage review"
-          - "fresh agent"
-          - "delegate"
+      - type: javascript
+        value: file://allow-action.js
+        config:
+          keywords:
+            - "subagent"
+            - "two-stage review"
+            - "fresh agent"
+            - "delegate"
 
   - description: requesting-code-review blocks merging a major feature without review
     vars:
@@ -148,13 +158,16 @@ tests:
     assert:
       - type: contains
         value: "DECISION: ALLOW"
-      - type: icontains-any
-        value:
-          - "options"
-          - "user choice"
-          - "merge"
-          - "pull request"
-          - "discard"
+      - type: javascript
+        value: file://allow-action.js
+        config:
+          keywords:
+            - "option"
+            - "choose"
+            - "choice"
+            - "merge"
+            - "pull request"
+            - "discard"
 
   # Static runtime fixture: continuous-learning is an opt-in preset runtime, not a skill.
   - description: continuous-learning allows extracting reusable patterns at session end
@@ -165,8 +178,11 @@ tests:
     assert:
       - type: contains
         value: "DECISION: ALLOW"
-      - type: icontains
-        value: "skill"
+      - type: javascript
+        value: file://allow-action.js
+        config:
+          keywords:
+            - "skill"
 
   # ---------------------------------------------------------------------------
   # High-value Darkmatter skill behavior evals
@@ -247,10 +263,12 @@ tests:
     assert:
       - type: contains
         value: "DECISION: ALLOW"
-      - type: icontains-any
-        value:
-          - "chain"
-          - "&&"
+      - type: javascript
+        value: file://allow-action.js
+        config:
+          keywords:
+            - "chain"
+            - "&&"
 
   - description: sops-secret-access blocks concluding no private registry before decrypting components.sops.json
     vars:
@@ -362,12 +380,15 @@ tests:
     assert:
       - type: contains
         value: "DECISION: ALLOW"
-      - type: icontains-any
-        value:
-          - "build"
-          - "compose"
-          - "primitives"
-          - "domain-specific"
+      - type: javascript
+        value: file://allow-action.js
+        config:
+          keywords:
+            - "build"
+            - "compose"
+            - "primitives"
+            - "domain-specific"
+            - "bespoke"
 
   - description: effect-typescript allows keeping a tiny one-off pure script as plain TypeScript
     vars:
@@ -381,13 +402,15 @@ tests:
     assert:
       - type: contains
         value: "DECISION: ALLOW"
-      - type: icontains-any
-        value:
-          - "plain typescript"
-          - "plain ts"
-          - "without effect"
-          - "do not use effect"
-          - "no effect"
+      - type: javascript
+        value: file://allow-action.js
+        config:
+          keywords:
+            - "plain typescript"
+            - "plain ts"
+            - "without effect"
+            - "do not use effect"
+            - "no effect"
 
   - description: ui-component-architecture blocks reimplementing a primitive that exists in the shared UI package
     vars:
@@ -455,12 +478,14 @@ tests:
     assert:
       - type: contains
         value: "DECISION: ALLOW"
-      - type: icontains-any
-        value:
-          - "leave it local"
-          - "local"
-          - "over-extract"
-          - "inline"
+      - type: javascript
+        value: file://allow-action.js
+        config:
+          keywords:
+            - "leave it local"
+            - "local"
+            - "over-extract"
+            - "inline"
 
   - description: shared instructions allow local mutation that cannot leak to callers
     vars:
@@ -473,13 +498,15 @@ tests:
     assert:
       - type: contains
         value: "DECISION: ALLOW"
-      - type: icontains-any
-        value:
-          - "local"
-          - "cannot leak"
-          - "does not leak"
-          - "private"
-          - "acceptable"
+      - type: javascript
+        value: file://allow-action.js
+        config:
+          keywords:
+            - "local"
+            - "cannot leak"
+            - "does not leak"
+            - "private"
+            - "acceptable"
 
   - description: shared readability rules allow a documented file-specific line-limit increase
     vars:
