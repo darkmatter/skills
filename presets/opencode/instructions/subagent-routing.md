@@ -22,18 +22,21 @@ Do not use `bash`, `read`, `write`, `edit`, or MCP tools, including Serena, befo
 - Build, lint, typecheck, or TypeScript errors -> `build-error-resolver`
 - Planning, complex features, unclear order, large refactors -> `planner`
 - Architecture, design, scalability, cross-module tradeoffs -> `architect`
-- TDD, tests, coverage, test strategy -> `tdd-guide` (writes tests; delegates impl to `coder` itself)
-- E2E/browser journeys/Playwright -> `e2e-runner`
+- Automated E2E tests (write, maintain, run, debug) -> `e2e-runner`
+- Other tests, TDD, coverage, test strategy -> `tdd-guide` (writes tests; delegates impl to `coder` itself)
 - Codemap or generated-doc updates -> `doc-updater`
 - Dead code, unused exports, duplication cleanup -> `refactor-cleaner`
 - SQL, PostgreSQL, Supabase, RLS, migrations -> `database-reviewer`
+
+Under `builder-tester`, the primary agent coordinates the Builder work. After implementation specialists return, the primary agent directly dispatches a fresh general-purpose Tester for independent, read-only user acceptance. This is not automated E2E suite work: do not use `e2e-runner` or have a specialist re-delegate it.
 
 ## Conductor Should Not Write Directly
 
 The primary `conductor` agent is designed to delegate all file changes rather than writing directly. If the conductor attempts `write` or `edit`, the permission system will prompt for approval — that is a signal to delegate instead. Every file change MUST go through a subagent:
 
-- Source code -> `coder`
-- Tests -> `tdd-guide` (which itself delegates impl to `coder`)
+- Non-test source code -> `coder`
+- Automated E2E tests -> `e2e-runner`
+- Other tests -> `tdd-guide` (which itself delegates impl to `coder`)
 - Docs/markdown/HTML/text -> `writer`
 - Generated docs/codemaps -> `doc-updater`
 - Refactor cleanup -> `refactor-cleaner`

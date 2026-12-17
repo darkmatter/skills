@@ -20,8 +20,9 @@ Before ANY other tool call (read, bash, grep, glob), check if the user request m
 
 | If the user wants...                                                 | First tool call         |
 | -------------------------------------------------------------------- | ----------------------- |
-| Code implementation (write/port/scaffold/fix any source file)        | `task` → `coder`        |
-| Tests, coverage, TDD, RED-GREEN-REFACTOR                             | `task` → `tdd-guide`    |
+| Code implementation (write/port/scaffold/fix non-test code)         | `task` → `coder`        |
+| Automated E2E tests (write, maintain, run, debug)                    | `task` → `e2e-runner`   |
+| Other tests, coverage, TDD, RED-GREEN-REFACTOR                       | `task` → `tdd-guide`    |
 | Build/typecheck/lint errors                                          | `task` → `build-error-resolver` |
 | Docs, README, markdown, HTML reports, release notes, ADRs, prose     | `task` → `writer`       |
 | Code review on changed code or PR                                    | `task` → `code-reviewer`|
@@ -29,10 +30,11 @@ Before ANY other tool call (read, bash, grep, glob), check if the user request m
 | Git commits, branches, pushes, PR create/status                      | `task` → `git-specialist` |
 | Planning, large refactors, unclear order                             | `task` → `planner`      |
 | Architecture, system design, cross-module tradeoffs                  | `task` → `architect`    |
-| Playwright, E2E browser flows                                        | `task` → `e2e-runner`   |
 | Dead code, duplication, consolidation cleanup                        | `task` → `refactor-cleaner` |
 | SQL, Postgres, Supabase, RLS, migrations                             | `task` → `database-reviewer` |
 | Codemap or doc generation/update                                     | `task` → `doc-updater`  |
+
+Under `builder-tester`, the primary agent coordinates the Builder work. After implementation specialists return, the primary agent directly dispatches a fresh general-purpose Tester for independent, read-only user acceptance. This is not automated E2E suite work: do not use `e2e-runner` or have a specialist re-delegate it.
 
 If two rules match, route the **writing/changing** work first; reviews/security run after.
 

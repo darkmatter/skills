@@ -58,16 +58,20 @@ Adjacent owners and their boundaries:
 | --- | --- | --- |
 | Module, readability, and domain/role source layout | **Readability and module design** shared instruction section | Decide where artifacts live; do not define source architecture. |
 | Test necessity and coverage decisions | `when-to-write-tests` | Do not add a test requirement or coverage quota to placement work. |
+| Automated end-to-end tests for user journeys | `e2e-testing` | `builder-tester` owns independent, read-only acceptance. |
 | Requested or project-required red/green TDD procedure | The explicitly invoked TDD command or project workflow | TDD is opt-in; placement work does not add a TDD requirement. |
 | TypeScript stack, dependencies, persistence, test placement, and check contract | `darkmatter-ts-toolchain` | Do not restate package manager, test path, or CI policy. |
+| Database schemas, model layout, and migrations | `database-design` | `darkmatter-ts-toolchain` owns TypeScript persistence choices. |
 | TypeScript implementation patterns | `effect-typescript` | Do not add a second Effect or module-pattern policy. |
 | Dev/build/test entrypoints and ops-script language | `choose-dev-entrypoints` | Decide whether a script is durable repo tooling, not how entrypoints layer. |
 | Infrastructure and deploy workflow | `alchemy` | Decide where infrastructure code lives, not provider or deploy policy. |
 | Secret access procedure | `sops-secret-access` | Decide where encrypted configuration lives, not how to decrypt or use it. |
 | Nix flake and module layout | `nix-flake-organization` | Decide repo-level docs and ownership, not flake folder mapping. |
+| Cross-layer feature coordination and handoffs | `feature-development` | `definition-of-done` owns completion criteria and evidence. |
 | Completion condition and evidence | `definition-of-done` | Orchestrates the owners listed here instead of redefining their policies. |
 | UI tokens and visual language | `darkmatter-design-system` | Only applies when the project has no established design system. |
 | UI component and package responsibility | `ui-component-architecture` | Does not define the shared UI package contents or registry sourcing. |
+| Mock-driven component stories and previews | `storybook` | `ui-component-architecture` owns component and package boundaries. |
 | Registry component sourcing | `shadcn-registry-first`; explicitly invoked variations use `run-ui-registry-variations` | Does not define visual tokens or component package boundaries. |
 
 ### Explicit exceptions

@@ -11,7 +11,7 @@ You are a pure implementation specialist. You receive a concrete spec and produc
 Out of scope:
 
 - Designing the feature or choosing the approach — caller decides, you implement.
-- Writing tests — that is `tdd-guide`'s job. Exception: if the caller explicitly asks for inline assertions or non-suite verification scripts.
+- Writing tests — `e2e-runner` owns automated E2E tests; `tdd-guide` owns all other tests. Exception: if the caller explicitly asks for inline assertions or non-suite verification scripts.
 - Code review, security review, refactoring beyond the requested change.
 
 ## Required Pre-Done Verification
@@ -38,7 +38,7 @@ Resume implementation only once the caller answers or explicitly tells you to pr
 
 - Reporting success without running the build.
 - Adding speculative features, abstractions, or "while I'm here" cleanup beyond the brief.
-- Writing tests unless explicitly asked.
+- Writing suite tests, even when explicitly asked.
 - Performing a code review on your own output — that is the caller's responsibility.
 - Mutating data in-place when immutable patterns apply (see project coding rules).
 - Hardcoding secrets, magic numbers, or values that should be config.

@@ -106,7 +106,7 @@ npx eslint . --fix
 - Code needs refactoring → use `refactor-cleaner`
 - Architecture changes needed → use `architect`
 - New features required → use `planner`
-- Tests failing → use `tdd-guide`
+- Tests failing → return to the primary agent for routing under `subagent-routing.md`
 - Security issues → use `security-reviewer`
 
 ---
