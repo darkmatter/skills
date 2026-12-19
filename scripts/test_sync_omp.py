@@ -77,6 +77,37 @@ class OmpInstallerTests(unittest.TestCase):
         backups = list(self.commands.glob("fleet.md.bak.*"))
         self.assertEqual([file.read_bytes() for file in backups], [b"my fleet command"])
 
+    def test_personal_symlinks_are_backed_up_without_writing_through_them(self) -> None:
+        self.commands.mkdir(parents=True)
+        personal = self.target / "personal.md"
+        personal.write_bytes(b"my own command")
+        missing = self.target / "missing.md"
+        links = {"fleet.md": "../personal.md", "fleet-triage.md": "../missing.md"}
+
+        # Recreate the conflicts immediately: even same-second backups must survive.
+        for count, mode in enumerate(("--copy", "--link"), start=1):
+            for name, destination in links.items():
+                command = self.commands / name
+                command.unlink(missing_ok=True)
+                command.symlink_to(destination)
+
+            result = self.run_cli("sync-omp.sh", "--commands-only", mode)
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assert_commands(linked=mode == "--link")
+            self.assertEqual(personal.read_bytes(), b"my own command")
+            self.assertFalse(missing.exists())
+            for name, destination in links.items():
+                backups = self.commands.glob(f"{name}.bak.*")
+                self.assertEqual([p.readlink() for p in backups], [Path(destination)] * count)
+
+    def test_relinking_managed_commands_does_not_create_backups(self) -> None:
+        for _ in range(2):
+            result = self.run_cli("sync-omp.sh", "--commands-only", "--link")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assert_commands(linked=True)
+        self.assertEqual(list(self.commands.glob("*.bak.*")), [])
+
     def test_dry_run_plans_commands_without_creating_target(self) -> None:
         result = self.run_cli("install-omp.sh", "--commands-only", "--dry-run")
 

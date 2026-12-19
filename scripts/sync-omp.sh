@@ -12,7 +12,8 @@
 #   --dry-run        Print actions without writing anything.
 #   --help, -h       Show this help text.
 #
-# Backs up conflicting non-symlink files as <name>.bak.<timestamp>.
+# Backs up conflicting files (including personal command symlinks) as
+# <name>.bak.<timestamp>, adding a numeric suffix if needed.
 # Full installs copy config.yml and models.yml so omp can mutate them at runtime.
 # Never deletes user data.
 set -euo pipefail
@@ -86,11 +87,12 @@ ensure_parent() {
 }
 
 backup_conflict() {
-  local dst="$1"
+  local dst="$1" src="$2"
   if [[ ! -e "$dst" && ! -L "$dst" ]]; then
     return 0
   fi
-  if [[ -L "$dst" ]]; then
+  # Personal command links, even dangling ones, belong in the backup.
+  if [[ -L "$dst" && ( "$dst" != "$TARGET/commands/"* || "$dst" -ef "$src" ) ]]; then
     run rm "$dst"
     return 0
   fi
@@ -107,7 +109,7 @@ install_one() {
   local src="$1"
   local dst="$2"
   ensure_parent "$dst"
-  backup_conflict "$dst"
+  backup_conflict "$dst" "$src"
   if [[ "$MODE" == "copy" ]]; then
     run cp -R "$src" "$dst"
   else
@@ -119,7 +121,7 @@ install_mutable() {
   local src="$1"
   local dst="$2"
   ensure_parent "$dst"
-  backup_conflict "$dst"
+  backup_conflict "$dst" "$src"
   run cp -f "$src" "$dst"
 }
 

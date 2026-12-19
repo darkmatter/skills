@@ -16,9 +16,10 @@ For a manual install, run from the repo root:
 ```
 
 Both `install-omp.sh` and `sync-omp.sh` default to symlinks. Use `--copy` for
-standalone copies or `--dry-run` to preview. They back up conflicting regular
-files as `*.bak.<timestamp>` and refuse a symlinked `commands/` directory.
-Run `/reload keep` in OMP or restart it after installing.
+standalone copies or `--dry-run` to preview. Both scripts back up conflicting
+regular files and personal command symlinks as `*.bak.<timestamp>` (numbered
+if needed). The scripts and Home Manager refuse a symlinked `commands/`
+directory. Run `/reload keep` in OMP or restart it after installing.
 
 **Executor:** `./scripts/install-omp.sh --copy` installs the full preset,
 including commands, and replaces settings, rules, instructions and skills.
@@ -29,8 +30,10 @@ It requires `LITELLM_API_KEY` (default gateway) and `OPENROUTER_API_KEY`
 
 - `/fleet [project]` lists live peer sessions across folders. The optional filter is literal.
 - `/fleet-triage [pid]` looks for blockers or checks the evidence for one session.
-- `/fleet-send <pid> <message>` addresses one live main session. Use the PID from a fresh `/fleet` listing. OMP normalizes argument spacing and quoting, so use plain text, not exact payloads.
+- `/fleet-send <pid> <message>` addresses one live main session. Give the literal PID first, from a fresh `/fleet` listing. If the recipient wasn't already established in this conversation, the prompt requires confirmation before sending.
 
+OMP drops empty quoted arguments before expansion and normalizes spacing and
+quoting. Use plain text; an empty `""` won't reserve a missing PID slot.
 These are model prompts, not access controls. Status can be stale or unknown.
 Peer details may enter the current model context and transcript; avoid secrets.
 Use Agent Hub (`Alt+A`) for this session's subagents, or `/resume` then `Tab`
