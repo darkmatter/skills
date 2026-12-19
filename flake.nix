@@ -135,6 +135,7 @@
                   cd ${./.}
                   bash scripts/validate-skill.sh
                   python3 scripts/test_validate_skill.py
+                  python3 scripts/test_sync_omp.py
                   touch $out
                 '';
 

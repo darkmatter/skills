@@ -108,6 +108,17 @@ in
   # the copy for ~/.claude uses an activation below.
   home.file.".codex/AGENTS.md".source = ../docs/AGENTS.md;
   home.file.".omp/agent/AGENTS.md".source = ../docs/AGENTS.md;
+  # Link shared omp slash commands file by file so personal commands stay in place.
+  home.file.".omp/agent/commands" = {
+    source = ../presets/omp/commands;
+    recursive = true;
+  };
+  home.activation.checkOmpCommands = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
+    if [ -L "$HOME/.omp/agent/commands" ]; then
+      printf 'error: refusing to install through a symlink: %s/.omp/agent/commands\n' "$HOME" >&2
+      exit 1
+    fi
+  '';
   # Claude Code base instructions (~/.claude/darkmatter/). Copied as real
   # files rather than symlinked: Claude Code treats ~/.claude as
   # user-writable and a home.file symlink there can conflict with

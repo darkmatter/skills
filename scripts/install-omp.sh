@@ -3,6 +3,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET="${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}"
+COMMANDS_ONLY=0
 
 args=("$@")
 idx=0
@@ -13,15 +14,22 @@ while [[ "$idx" -lt "${#args[@]}" ]]; do
       TARGET="${args[$idx]-}"
       [[ -z "$TARGET" ]] && { printf 'error: --target requires a value\n' >&2; exit 1; }
       ;;
-    --help | -h)
-      "$REPO_ROOT/scripts/sync-omp.sh" --help
-      exit 0
+    --commands-only)
+      COMMANDS_ONLY=1
+      ;;
+    --dry-run | --help | -h)
+      exec bash "$REPO_ROOT/scripts/sync-omp.sh" "$@"
       ;;
   esac
   idx=$((idx + 1))
 done
 
-"$REPO_ROOT/scripts/sync-omp.sh" "$@"
+bash "$REPO_ROOT/scripts/sync-omp.sh" "$@"
+
+printf '\nRun /reload keep in omp or restart it to pick up the commands.\n'
+if [[ "$COMMANDS_ONLY" -eq 1 ]]; then
+  exit 0
+fi
 
 cat <<MSG
 
