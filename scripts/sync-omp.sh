@@ -4,29 +4,35 @@
 # Usage: sync-omp.sh [OPTIONS]
 #
 # Options:
-#   --link          Symlink source files into target (default).
-#   --copy          Copy source files into target instead of symlinking.
-#   --target <dir>  Set target directory (default: $PI_CODING_AGENT_DIR
-#                   or ~/.omp/agent).
-#   --dry-run       Print actions without writing anything.
-#   --help, -h      Show this help text.
+#   --commands-only  Install only the shared slash commands.
+#   --link           Symlink source files into target (default).
+#   --copy           Copy source files into target instead of symlinking.
+#   --target <dir>   Set target directory (default: $PI_CODING_AGENT_DIR
+#                    or ~/.omp/agent).
+#   --dry-run        Print actions without writing anything.
+#   --help, -h       Show this help text.
 #
 # Backs up conflicting non-symlink files as <name>.bak.<timestamp>.
-# config.yml and models.yml are always copied so omp can mutate them at runtime.
+# Full installs copy config.yml and models.yml so omp can mutate them at runtime.
 # Never deletes user data.
 set -euo pipefail
 
 MODE="link"
+COMMANDS_ONLY=0
 DRY_RUN=0
 TARGET="${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}"
 
 usage() {
-  sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
-  exit 1
+  sed -n '1d; /^#/!q; s/^# \{0,1\}//p' "$0"
+  exit "$1"
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --commands-only)
+      COMMANDS_ONLY=1
+      shift
+      ;;
     --copy)
       MODE="copy"
       shift
@@ -41,13 +47,23 @@ while [[ $# -gt 0 ]]; do
       ;;
     --target)
       TARGET="${2-}"
-      [[ -z "$TARGET" ]] && usage
+      [[ -z "$TARGET" || "$TARGET" == -* ]] && usage 1
       shift 2
       ;;
-    --help | -h) usage ;;
-    *) usage ;;
+    --help | -h) usage 0 ;;
+    *) usage 1 ;;
   esac
 done
+
+# Check before the full install can replace any other files.
+if [[ -L "$TARGET/commands" ]]; then
+  printf 'error: refusing to install through a symlink: %s/commands\n' "$TARGET" >&2
+  exit 1
+fi
+if [[ -e "$TARGET/commands" && ! -d "$TARGET/commands" ]]; then
+  printf 'error: not a directory: %s/commands\n' "$TARGET" >&2
+  exit 1
+fi
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BASE="$REPO_ROOT/docs"
@@ -78,7 +94,13 @@ backup_conflict() {
     run rm "$dst"
     return 0
   fi
-  run mv "$dst" "$dst.bak.$STAMP"
+  # Never overwrite an earlier backup: two syncs in the same second share STAMP.
+  local bak="$dst.bak.$STAMP" n=1
+  while [[ -e "$bak" || -L "$bak" ]]; do
+    bak="$dst.bak.$STAMP.$n"
+    n=$((n + 1))
+  done
+  run mv "$dst" "$bak"
 }
 
 install_one() {
@@ -101,10 +123,23 @@ install_mutable() {
   run cp -f "$src" "$dst"
 }
 
-install_one "$BASE/AGENTS.md" "$TARGET/AGENTS.md"
-install_one "$OMP/RULES.md" "$TARGET/RULES.md"
-install_mutable "$OMP/config.yml" "$TARGET/config.yml"
-install_mutable "$OMP/models.yml" "$TARGET/models.yml"
-install_one "$SKILLS" "$TARGET/skills"
+if [[ "$COMMANDS_ONLY" -eq 0 ]]; then
+  install_one "$BASE/AGENTS.md" "$TARGET/AGENTS.md"
+  install_one "$OMP/RULES.md" "$TARGET/RULES.md"
+  install_mutable "$OMP/config.yml" "$TARGET/config.yml"
+  install_mutable "$OMP/models.yml" "$TARGET/models.yml"
+  install_one "$SKILLS" "$TARGET/skills"
+fi
 
-printf 'omp preset synced to %s using %s mode\n' "$TARGET" "$MODE"
+# Install shared commands one file at a time so personal commands stay available.
+for cmd in "$OMP/commands"/*.md; do
+  install_one "$cmd" "$TARGET/commands/${cmd##*/}"
+done
+
+if [[ "$DRY_RUN" -eq 0 ]]; then
+  if [[ "$COMMANDS_ONLY" -eq 1 ]]; then
+    printf 'omp commands synced to %s/commands using %s mode\n' "$TARGET" "$MODE"
+  else
+    printf 'omp preset synced to %s using %s mode\n' "$TARGET" "$MODE"
+  fi
+fi

@@ -37,9 +37,9 @@ darkmatter/skills/
 ├── skills/                  ← team-wide shareable skills (the catalog)
 ├── scripts/
 │   ├── install-base.sh      ← install docs/AGENTS.md into a client dir
-│   ├── install-omp.sh       ← install the OMP preset into ~/.omp/agent
+│   ├── install-omp.sh       ← install OMP commands or the full executor preset
 │   ├── install-opencode.sh  ← install the OpenCode preset into ~/.config/opencode
-│   ├── sync-omp.sh          ← sync docs/AGENTS.md + skills/ into OMP's config dir
+│   ├── sync-omp.sh          ← sync the OMP preset or just its commands
 │   ├── sync-opencode.sh     ← sync docs/AGENTS.md + skills/ into ~/.config/opencode
 │   └── validate-skill.sh    ← sanity-check skills/ catalog
 ├── evals/
@@ -83,6 +83,15 @@ and shared skills remain in `skills/`.
 
 See `docs/opencode-layout.md` for the source-to-install mapping.
 
+## OMP session commands
+
+Use `/fleet` to list live sessions across projects, `/fleet-triage` to find
+blockers, and `/fleet-send` to message one session. Home Manager installs these
+for the default profile. For a manual desktop install, run
+`./scripts/install-omp.sh --commands-only`, then `/reload keep` in OMP.
+See the [OMP preset](presets/omp/README.md) for named profiles and the full
+executor install.
+
 ## Where to put what
 
 Use this table before adding a new instruction, skill, command, hook, or tool. The goal is to keep always-on context small while still making reusable behavior discoverable.
@@ -96,6 +105,7 @@ Use this table before adding a new instruction, skill, command, hook, or tool. T
 | Skill-owned reference code or upstream source                | `skills/<name>/reference/`                                              | Only after the skill points there     | Pinned or vendored material owned by that skill (for example `effect-typescript/reference/effect`). |
 | Deterministic helper used by a skill                         | `skills/<name>/scripts/`                                                | Only when the skill/script is invoked | Bash or Python stdlib preferred; document deps in the skill and catalog.                            |
 | Manual slash-invoked workflow for OpenCode                   | `presets/opencode/commands/`                                            | User invokes `/command`               | Use for explicit workflows, prompts with arguments, or timing-sensitive actions.                    |
+| Manual slash-invoked workflow for OMP                        | `presets/omp/commands/`                                                 | User invokes `/command`               | Use native Markdown prompts for explicit workflows such as `/fleet`.                               |
 | OpenCode specialist agent definition                         | `presets/opencode/agents/`                                              | Invoked by agent routing or user      | Use for role-specific behavior and permissions, not reusable task instructions.                     |
 | OpenCode lifecycle behavior                                  | `presets/opencode/plugins/`                                             | Event driven                          | Use for hooks, startup/stop behavior, observers, and client integrations.                           |
 | Model-callable deterministic function                        | `presets/opencode/tools/`                                               | Tool call during a session            | Use for code that returns structured results and should not be prose instructions.                  |

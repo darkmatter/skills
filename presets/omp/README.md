@@ -6,15 +6,35 @@ Darkmatter agents, installed into an omp agent directory (`~/.omp/agent`, or
 
 ## Install
 
+**Desktop:** Home Manager links shared commands alongside personal commands in
+`~/.omp/agent/commands` and installs `AGENTS.md`, not the executor settings.
+For a manual install, run from the repo root:
+
 ```bash
-./scripts/install-omp.sh            # symlink into ~/.omp/agent
-./scripts/install-omp.sh --copy     # copy instead (use this in containers)
-./scripts/install-omp.sh --target /custom/agent/dir
+./scripts/install-omp.sh --commands-only
+./scripts/install-omp.sh --commands-only --target "$HOME/.omp/profiles/work/agent"  # named profile
 ```
 
-Requires `LITELLM_API_KEY` (darkmatter LiteLLM gateway — the default provider)
-and `OPENROUTER_API_KEY` (frontier models for the `slow` role) in the
-environment.
+Both `install-omp.sh` and `sync-omp.sh` default to symlinks. Use `--copy` for
+standalone copies or `--dry-run` to preview. They back up conflicting regular
+files as `*.bak.<timestamp>` and refuse a symlinked `commands/` directory.
+Run `/reload keep` in OMP or restart it after installing.
+
+**Executor:** `./scripts/install-omp.sh --copy` installs the full preset,
+including commands, and replaces settings, rules, instructions and skills.
+It requires `LITELLM_API_KEY` (default gateway) and `OPENROUTER_API_KEY`
+(`slow` role).
+
+## Usage
+
+- `/fleet [project]` lists live peer sessions across folders. The optional filter is literal.
+- `/fleet-triage [pid]` looks for blockers or checks the evidence for one session.
+- `/fleet-send <pid> <message>` addresses one live main session. Use the PID from a fresh `/fleet` listing. OMP normalizes argument spacing and quoting, so use plain text, not exact payloads.
+
+These are model prompts, not access controls. Status can be stale or unknown.
+Peer details may enter the current model context and transcript; avoid secrets.
+Use Agent Hub (`Alt+A`) for this session's subagents, or `/resume` then `Tab`
+to browse saved sessions across projects.
 
 ## Contents
 
@@ -22,6 +42,7 @@ environment.
 |---|---|---|
 | `../../docs/AGENTS.md` | `AGENTS.md` | Shared global agent instructions (user-level context) |
 | `RULES.md` | `RULES.md` | Always-apply safety rules (destructive-command policy) |
+| `commands/*.md` | `commands/` | Native slash commands, installed individually |
 | `config.yml` | `config.yml` | Settings: model roles, approval mode, behavior — copied, since omp mutates it |
 | `models.yml` | `models.yml` | Model/provider config (darkmatter LiteLLM gateway + OpenRouter) — copied |
 | `../../skills` | `skills/` | Shared skill catalog |
