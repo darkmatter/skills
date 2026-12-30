@@ -18,8 +18,8 @@
       type = "github";
       owner = "Effect-TS";
       repo = "effect";
-      rev = "7e00169ae0a98d0619dc75857ce0a771e7c83da6";
-      hash = "sha256-T0hUqsQ333WA/r20BgCbiLuygsd7xblDTR0C1eTlcLo=";
+      rev = "97bb35b0d030a3423dd7ddb3517adfe7a1e4592b";
+      hash = "sha256-4XPU63ik1vDTVRZ7G2O4V4lNZzupXbyPyGE5NZbKGz4=";
     };
   }
 ]
