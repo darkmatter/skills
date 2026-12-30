@@ -27,7 +27,7 @@ installing via `bun x effect-solutions <command>`.
 
 Take dependency versions from the repository catalog and the defaults in
 [darkmatter-ts-toolchain](../darkmatter-ts-toolchain/SKILL.md); do not pin a
-second set here. Prefer the Effect agent APIs (`effect/unstable/ai`) before
+second set here. Prefer the Effect agent APIs (`effect/ai`) before
 inventing an agent-loop contract.
 
 ## Designing a service

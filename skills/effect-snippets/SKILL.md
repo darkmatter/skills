@@ -29,16 +29,18 @@ Layer design. Use this skill when the call shape itself is the question.
 
 Start with [INDEX.md](INDEX.md). Then grep front matter or run the index script.
 
+Run these from `skills/effect-snippets`:
+
 ```bash
 # Front matter: when to reach for a snippet, plus tags
-rg -n --glob 'snippets/**/*.md' '^when:|^tags:|^title:' skills/effect-snippets
+rg -n --glob 'snippets/**/*.md' '^when:|^tags:|^title:' .
 
 # Intent search across the collection
-rg -n -i 'retry|catchTag|fromJsonString' skills/effect-snippets/snippets
+rg -n -i 'retry|catchTag|fromJsonString' snippets
 
 # Scripted list or search
-bun skills/effect-snippets/scripts/index.ts list
-bun skills/effect-snippets/scripts/index.ts search "schema json"
+bun scripts/index.ts list
+bun scripts/index.ts search "schema json"
 ```
 
 Each snippet file has YAML front matter:
@@ -56,11 +58,12 @@ If the submodule is missing:
 git submodule update --init skills/effect-typescript/reference/effect
 ```
 
-Regenerate the index after adding or editing snippets:
+Typecheck every snippet against the pinned Effect packages, then regenerate the index after adding or editing snippets:
 
 ```bash
-bun skills/effect-snippets/scripts/index.ts write
-bun skills/effect-snippets/scripts/index.ts check
+bun scripts/index.ts write
+bun scripts/index.ts check
+bun scripts/typecheck.ts
 ```
 
 ## Layout

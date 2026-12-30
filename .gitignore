@@ -10,6 +10,7 @@ personal/
 .ruff_cache
 /result
 node_modules/
+skills/effect-snippets/.typecheck/
 .promptfoo/
 evals/results/*
 !evals/results/.gitkeep

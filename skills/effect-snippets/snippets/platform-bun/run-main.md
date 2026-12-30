@@ -18,9 +18,7 @@ import { Effect, Layer } from "effect"
 
 const Worker = Layer.effectDiscard(Effect.logInfo("Starting worker..."))
 
-BunRuntime.runMain(Layer.launch(Worker), {
-  disableErrorReporting: true
-})
+BunRuntime.runMain(Layer.launch(Worker))
 ```
 
-Use `BunRuntime.runMain` for Bun entrypoints. It installs SIGINT and SIGTERM handlers and interrupts running fibers.
+Use `BunRuntime.runMain` for Bun entrypoints. It installs SIGINT and SIGTERM handlers, interrupts running fibers, and reports failures by default.

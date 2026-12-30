@@ -37,7 +37,7 @@ Use these defaults unless the target repo has a documented exception:
 | --- | --- |
 | Runtime/package manager | Bun, workspace catalogs, Node >= 24 when Node is needed |
 | Effect | Effect 4, `effect-solutions`, `@effect/tsgo`, `@effect/vitest`, `@effect/platform-bun` |
-| Agents | `effect/unstable/ai` / effect-agent APIs before hand-rolled agent loops or duplicated contracts |
+| Agents | `effect/ai` / effect-agent APIs before hand-rolled agent loops or duplicated contracts |
 | Typed RPC | `effect-orpc@1.0.0-effect-v4.8` plus `@orpc/server`, `@orpc/client`, `@orpc/contract`, and `@orpc/shared` at `>=1.13`; implementation guidance is in `effect-typescript` |
 | Data | Postgres first. Prefer Kysely + `pg` for query-heavy TypeScript, or Effect SQL Postgres for Effect-native database services. Do not pick D1 or sqlite as the default persistence layer. |
 | Deploy | Alchemy-managed infrastructure, commonly Cloudflare Workers or AWS depending on the app; procedures are in `alchemy` |

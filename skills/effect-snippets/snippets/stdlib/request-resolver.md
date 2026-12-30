@@ -23,6 +23,8 @@ export const program = Effect.gen(function* () {
         entry.completeUnsafe(Exit.succeed(`user-${entry.request.id}`))
       }
     })
+  ).pipe(
+    RequestResolver.withCache({ capacity: 1024 })
   )
   return yield* Effect.request(new GetUserById({ id: 1 }), resolver)
 })
