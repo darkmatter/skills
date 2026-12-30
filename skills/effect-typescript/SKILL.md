@@ -14,6 +14,10 @@ choices from [darkmatter-ts-toolchain](../darkmatter-ts-toolchain/SKILL.md);
 upstream examples use pnpm, so translate their commands. Deploy procedure is
 in [alchemy](../alchemy/SKILL.md).
 
+For a short, searchable example of a specific Effect 4 API, load
+[effect-snippets](../effect-snippets/SKILL.md). Search that collection by
+intent (`when` / `tags`) instead of reading the whole upstream tree.
+
 ## Bootstrap
 
 Consult the `effect-solutions` CLI for best-practice lookup and the
@@ -133,10 +137,12 @@ See [effect-package-map.md](effect-package-map.md) for domain ownership, public 
 
 ## Upstream Reference
 
-Use `reference/effect` or `effect-solutions` CLI when you need current Effect source or examples instead of relying on memory:
-- `reference/effect/AGENTS.md` — upstream repository rules, including pnpm validation commands, generated barrels, changesets, and `it.effect` conventions.
+Use `reference/effect` or `effect-solutions` CLI when you need current Effect source or examples instead of relying on memory. For a short example of one API, start with [effect-snippets](../effect-snippets/SKILL.md).
+
+- `reference/effect/LLMS.md` — upstream Effect 4 documentation index and examples.
+- `reference/effect/.agents/AGENTS.md` — upstream repository rules for Effect contributions.
 - `reference/effect/packages/effect/` — core library source and tests.
-- `reference/effect/packages/platform-bun/` and `reference/effect/packages/platform-node/` — runtime/platform examples.
+- `reference/effect/packages/platform/bun/` and `reference/effect/packages/platform/node/` — runtime/platform examples.
 - `reference/effect/packages/vitest/` — Effect-aware Vitest helpers.
 
 If the submodule is missing in a fresh checkout, initialize it before using local references:
@@ -145,7 +151,7 @@ If the submodule is missing in a fresh checkout, initialize it before using loca
 git submodule update --init skills/effect-typescript/reference/effect
 ```
 
-For darkmatter application work, treat the submodule as read-only and translate upstream pnpm commands to the repo's package manager. For direct upstream Effect contributions, follow `reference/effect/AGENTS.md` exactly; do not apply darkmatter Bun defaults inside the upstream repo.
+For darkmatter application work, treat the submodule as read-only and translate upstream pnpm commands to the repo's package manager. For direct upstream Effect contributions, follow `reference/effect/.agents/AGENTS.md` exactly; do not apply darkmatter Bun defaults inside the upstream repo.
 
 ## JSON Encoding & Decoding
 
