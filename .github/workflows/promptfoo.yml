@@ -21,9 +21,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # promptfoo 0.121.9 requires Node >=22.22.0, so pin a range that
+          # promptfoo 0.128.0 requires Node >=22.22.2, so pin a range that
           # excludes older cached 22.x runtimes but stays on Node 22.
-          node-version: ">=22.22.0 <23"
+          node-version: ">=22.22.2 <23"
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -31,11 +31,6 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
-
-      # Second pass without --ignore-scripts runs trusted native deps (the
-      # better-sqlite3 prebuild promptfoo needs); untrusted stay blocked.
-      - name: Build trusted native dependencies
-        run: bun install --frozen-lockfile --force
 
       - name: Validate Promptfoo configs
         run: bun run eval:validate
@@ -70,8 +65,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # Same Node floor as the skill-evals job (promptfoo 0.121.9).
-          node-version: ">=22.22.0 <23"
+          # Same Node floor as the skill-evals job (promptfoo 0.128.0).
+          node-version: ">=22.22.2 <23"
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -79,9 +74,6 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
-
-      - name: Build trusted native dependencies
-        run: bun install --frozen-lockfile --force
 
       - name: Validate Promptfoo configs
         run: bun run eval:validate

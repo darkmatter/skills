@@ -18,7 +18,7 @@
     "eval:prompt-tests": "npm run eval:prompt-tests:prewarm && promptfoo eval -c evals/prompt-tests/promptfooconfig.yaml --no-share --no-cache -j 1 --output evals/results/prompt-tests.json --output evals/results/prompt-tests.html"
   },
   "devDependencies": {
-    "promptfoo": "0.121.9"
+    "promptfoo": "0.128.0"
   },
   "packageManager": "bun@1.4.5",
   "overrides": {
@@ -29,8 +29,5 @@
     "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
     "vitest": "5.1.0",
     "ws": "8.23.4"
-  },
-  "trustedDependencies": [
-    "better-sqlite3"
-  ]
+  }
 }
